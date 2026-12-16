@@ -1,0 +1,9 @@
+# chapter: How the private feed works
+# speakers: Sam=Charon,Elena=Kore
+# style: A quiet engineering conversation. Sam asks plainly, and Elena gives practical answers with room to breathe.
+
+Sam: Elena, I paste a link into Apple Podcasts. What actually happens after that?
+Elena: It fetches a small feed that lists the episodes. When you hit play, the player can ask for a slice of the audio file. A Worker checks the private link and fetches those bytes from storage.
+Sam: So if I jump ahead to this chapter, the app can pick up near that point?
+Elena [matter-of-fact]: Exactly. The MP3 carries chapter markers of its own. We publish a separate chapter list too, so other players can find the same spots.
+Sam: Once that works, we can decide which bot updates are worth turning into dialogue.

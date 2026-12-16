@@ -1,0 +1,14 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "infoxicator-private-pod",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "r2_buckets": [
+    { "binding": "POD_BUCKET", "bucket_name": "infoxicator-private-podcast" }
+  ]
+  // On a Cloudflare-managed zone, set workers_dev to false and add
+  // "routes": [{ "pattern": "pod.infoxicator.com", "custom_domain": true }]
+}

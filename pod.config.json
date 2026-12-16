@@ -1,0 +1,14 @@
+{
+  "title": "Infoxicator Private Pod",
+  "author": "Ruben Casas",
+  "description": "Ruben Casas’s private podcast for software engineering, projects, and daily briefings.",
+  "website": "https://infoxicator.com",
+  "language": "en-gb",
+  "baseUrl": "https://infoxicator-private-pod.mcp-events.workers.dev",
+  "localBaseUrl": "http://127.0.0.1:8787",
+  "bucket": "infoxicator-private-podcast",
+  "cast": "Sam=Charon,Marco=Puck",
+  "style": "Relaxed indie founders talking shop over coffee. Give the conversation the unhurried, practical feel of Rework, Mostly Technical and The Panel. Curious, conversational and understated. Leave room for natural reactions and use zero radio-DJ hype.",
+  "ttsModel": "gemini-3.8-flash-tts",
+  "keychainService": "com.infoxicator.private-pod"
+}

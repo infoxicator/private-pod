@@ -1,0 +1,15 @@
+{
+  "name": "infoxicator-private-pod",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "bin": { "pod": "./bin/pod.mjs" },
+  "workspaces": ["worker"],
+  "engines": { "node": ">=22.19.0" },
+  "scripts": {
+    "test": "node --experimental-strip-types --test",
+    "check": "npm run check --workspace worker",
+    "install-cli": "node ./bin/install-cli.mjs"
+  },
+  "dependencies": { "marked": "^18.4.2" }
+}

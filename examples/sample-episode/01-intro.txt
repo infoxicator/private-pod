@@ -1,0 +1,7 @@
+# chapter: A podcast just for you
+# speakers: Sam=Charon,Marco=Puck
+
+Sam [warm]: I used to end a workday with half a dozen notes scattered across chat threads. By the next morning I had forgotten which ones mattered.
+Marco: Same. The useful ones were usually small. A decision someone made, a snag that was finally gone, or a question I could answer before opening the laptop.
+Sam: That's the idea for the Infoxicator Private Pod. Give those updates a place to land, then listen on a walk while they're still useful.
+Marco [curious]: And we can get the player working with a sample before we decide what deserves airtime.

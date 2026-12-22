@@ -148,7 +148,8 @@ async function render(config, flags) {
       outroTailSec: config.music.outroTailSec,
     }
     : undefined;
-  const chapters = await loadSegments(flags.segments, { cast: parseCast(flags.cast ?? config.cast), style: flags.style ?? config.style });
+  const castSpec = flags.cast ? (config.casts?.[flags.cast] ?? flags.cast) : config.cast;
+  const chapters = await loadSegments(flags.segments, { cast: parseCast(castSpec), style: flags.style ?? config.style });
   const title = flags.title ?? config.title;
   const chaptersOut = flags['chapters-out'] ?? flags.out.replace(/\.mp3$/i, '.chapters.json');
   if (flags['dry-run']) {

@@ -6,10 +6,11 @@
 
 ---
 
-## 1. Cast & Chemistry
+## 1. Rotating Casts & Chemistry
 
-Default cast (`Mark=Achird,Claire=Sulafat`):
+Rotate between two regular host duos (alternate days by checking the last episode in Kody `podcast/history/recent`, or pick one explicitly):
 
+### Team US (`--cast us` / `Mark=Achird,Claire=Sulafat`)
 - **Mark (`Achird`) — Anchor & Storyteller**
   - Calm, conversational, slightly dry male host. Anchors the cold open, hook, headlines rundown, and outro.
   - Brings structure, concrete numbers, and wry skepticism without sounding cynical or robotic.
@@ -17,6 +18,14 @@ Default cast (`Mark=Achird,Claire=Sulafat`):
 - **Claire (`Sulafat`) — Co-Host & Sharp Reactor**
   - Warm, quick-witted female co-host with easy laughs and relatable human/cultural analogies.
   - Pushes back when tech hype gets ridiculous, translates abstract specs into real-world impact, and carries half of the Main Story banter.
+
+### Team UK (`--cast uk` / `Oliver=en-gb-podcaster-1,Sophie=en-gb-commercial-9`)
+- **Oliver (`en-gb-podcaster-1`) — Dry-Witted British Anchor**
+  - Intimate, relaxed Southern English radio-host delivery (BBC Radio 4 meets *The Hustle Daily Show*). Understated dry humor and crisp transitions.
+- **Sophie (`en-gb-commercial-9`) — Bright, Curious British Co-Host (Vale-inspired)**
+  - Warm, sparkling, expressive modern Southern British voice with effortless charm, natural laughs, and sharp curiosity.
+  - Uses natural British phrasing lightly (*"cracking"*, *"brilliant"*, *"fair point"*) without overdoing clichés.
+
 - **Optional Guest Slot (per chapter only)**
   - If a day’s deep dive benefits from a specialist angle, swap one speaker on `04-main-story.txt` using `# speakers: Mark=Achird,Victor=Algenib` (infra/security veteran) or `# speakers: Claire=Sulafat,Elena=Kore` (sharp systems architect). Never exceed 2 speakers in a single `.txt` file.
 

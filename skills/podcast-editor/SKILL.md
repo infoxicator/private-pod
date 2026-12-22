@@ -22,6 +22,8 @@ description: Produce and publish a 6–8 minute episode of the Infoxicator Daily
 - Ground every claim in the Kody drops or directly fetched source URLs. Never fabricate stats or quotes.
 
 ## Step 3: Draft the 5 Numbered Scripts & Show Notes
+Pick today's rotating host duo from `shows/daily/format.md` (alternate between **Team US** `Mark=Achird,Claire=Sulafat` and **Team UK** `Oliver=en-gb-podcaster-1,Sophie=en-gb-commercial-9` based on the last episode in `podcast/history/recent`, unless the user requests a specific duo). Pass `--cast us` or `--cast uk` to `pod render` (or put `# speakers:` in each file).
+
 Write into `/tmp/infoxicator-daily-<YYYY-MM-DD>/`:
 1. `01-cold-open.txt` — `# chapter: Intro`, `# role: cold-open` (15–22 words, dry greeting with day, date, Mark & Claire, "Infoxicator Daily Show").
 2. `02-hook.txt` — `# chapter: none`, `# role: hook` (50–65 words, wry tease of the main story ending with *"…plus the hits and headlines right after this."*).

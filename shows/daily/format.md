@@ -8,9 +8,9 @@
 
 ## 1. Cast & Chemistry
 
-Default cast (`Mark=Puck,Claire=Sulafat`; alternate audition pair: `Mark=Achird,Claire=Kore`):
+Default cast (`Mark=Achird,Claire=Sulafat`):
 
-- **Mark (`Puck`) — Anchor & Storyteller**
+- **Mark (`Achird`) — Anchor & Storyteller**
   - Calm, conversational, slightly dry male host. Anchors the cold open, hook, headlines rundown, and outro.
   - Brings structure, concrete numbers, and wry skepticism without sounding cynical or robotic.
   - Moves segments along naturally (*"Moving on…"*, *"And finally…"*, *"So what are we actually looking at here?"*).
@@ -18,10 +18,12 @@ Default cast (`Mark=Puck,Claire=Sulafat`; alternate audition pair: `Mark=Achird,
   - Warm, quick-witted female co-host with easy laughs and relatable human/cultural analogies.
   - Pushes back when tech hype gets ridiculous, translates abstract specs into real-world impact, and carries half of the Main Story banter.
 - **Optional Guest Slot (per chapter only)**
-  - If a day’s deep dive benefits from a specialist angle, swap one speaker on `04-main-story.txt` using `# speakers: Mark=Puck,Victor=Algenib` (infra/security veteran) or `# speakers: Claire=Sulafat,Elena=Kore` (sharp systems architect). Never exceed 2 speakers in a single `.txt` file.
+  - If a day’s deep dive benefits from a specialist angle, swap one speaker on `04-main-story.txt` using `# speakers: Mark=Achird,Victor=Algenib` (infra/security veteran) or `# speakers: Claire=Sulafat,Elena=Kore` (sharp systems architect). Never exceed 2 speakers in a single `.txt` file.
 
 **Default `# style:` direction:**
-> Upbeat, smart, dry-witted daily tech and business morning podcast like The Hustle Daily Show. Conversational, crisp pacing, warm chemistry, genuine reactions and light laughs, zero cheesy radio-DJ hype.
+> Upbeat, smart, dry-witted daily tech and business morning podcast like The Hustle Daily Show. Conversational, crisp pacing, warm chemistry, genuine reactions and light laughs, zero cheesy radio-DJ hype. Pronounce infoxication and infoxicator smoothly like intoxication with an F sound instead of T.
+
+*(Pronunciation note: `pod.config.json` automatically maps `Infoxicator` → `In-fox-i-cator` and `infoxication` → `in-fox-i-cation` at TTS time so scripts can keep normal spelling.)*
 
 ---
 
@@ -70,7 +72,7 @@ Default cast (`Mark=Puck,Claire=Sulafat`; alternate audition pair: `Mark=Achird,
 ```text
 # chapter: Intro
 # role: cold-open
-# speakers: Mark=Puck,Claire=Sulafat
+# speakers: Mark=Achird,Claire=Sulafat
 
 Mark [warm]: Hey, good morning everyone. It's Tuesday, December twenty-second. I'm Mark here with Claire, and this is the Infoxicator Daily Show.
 ```
@@ -79,7 +81,7 @@ Mark [warm]: Hey, good morning everyone. It's Tuesday, December twenty-second. I
 ```text
 # chapter: none
 # role: hook
-# speakers: Mark=Puck,Claire=Sulafat
+# speakers: Mark=Achird,Claire=Sulafat
 
 Mark [amused]: Ever wonder what happens when three AI assistants actually talk to each other overnight instead of burying you in unread notifications? Today we're digging into the biggest shift in personal agent workflows — plus the hits and headlines across AI, engineering, and your projects right after this.
 ```
@@ -88,7 +90,7 @@ Mark [amused]: Ever wonder what happens when three AI assistants actually talk t
 ```text
 # chapter: Hits & Headlines
 # role: chapter
-# speakers: Mark=Puck,Claire=Sulafat
+# speakers: Mark=Achird,Claire=Sulafat
 
 Mark: All right, let's kick things off with some fast headlines. First up, Cloudflare just pushed a major update to its developer CLI — and if you've spent any time wrestling with Wrangler configs, they're betting a typed workflow will save a lot of headaches.
 Claire [dry]: Look, any tool that stops me from debugging a half-remembered JSON flag before my first coffee gets my vote.
@@ -102,7 +104,7 @@ Claire [laughing]: Don't give away the secret sauce, Mark. Let's get into the bi
 ```text
 # chapter: Why Shared Agent Memory Changes Everything
 # role: chapter
-# speakers: Mark=Puck,Claire=Sulafat
+# speakers: Mark=Achird,Claire=Sulafat
 
 Mark: Okay, let's move on to today's main story. For the past year, everyone's been collecting specialized bots — one for research, one for code, one for daily triage. The catch is they all live in separate silos. Claire, what's actually changing here?
 Claire: The bottleneck was never intelligence, it was handoffs. When three bots each have half the picture, you become the human clipboard copying context between them all day.
@@ -114,7 +116,7 @@ Claire [warm]: Exactly — and the subtle win is editorial judgment. Instead of 
 ```text
 # chapter: none
 # role: outro
-# speakers: Mark=Puck,Claire=Sulafat
+# speakers: Mark=Achird,Claire=Sulafat
 
 Mark [warm]: All right, that's going to do it for us today. Thanks for tuning in to the Infoxicator Daily Show. Today's briefings came in from Grok Bot, Muse, and ChatGPT Dot.
 Claire [warm]: Have a great one out there, Ruben.

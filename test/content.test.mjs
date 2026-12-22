@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { parseCast, loadSegments, parseSegment } from '../cli/segments.mjs';
 import { generateFeed } from '../cli/feed.mjs';
 import { root, readConfig } from '../cli/config.mjs';
-import { geminiAudio, geminiPayload } from '../cli/tts.mjs';
+import { geminiAudio, geminiPayload, applyPronunciations } from '../cli/tts.mjs';
 import { collectBriefings } from '../briefings/sources.mjs';
 
 const defaults = { cast: parseCast('Sam=Charon,Marco=Puck'), style: 'Relaxed' };
@@ -83,6 +83,10 @@ test('Gemini REST request scopes speaker config, hides the key from the URL and 
   assert.deepEqual([...wav.subarray(44)], [1, 0, 2, 0]);
   const solo = geminiPayload({ ...chapter, cast: { Sam: 'Charon' }, script: 'Sam: Hi.' });
   assert.deepEqual(solo.generationConfig.speechConfig, { voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Charon' } } });
+  assert.equal(
+    applyPronunciations('Welcome to the Infoxicator show on infoxication.', { infoxicator: 'Infox-icator', infoxication: 'infox-ication' }),
+    'Welcome to the Infox-icator show on infox-ication.',
+  );
   await assert.rejects(geminiAudio(chapter, {
     ...options, fetcher: async () => new Response('fake-api-key', { status: 403 }),
   }), { message: 'Gemini TTS returned HTTP 403 for "Discussion" (model gemini-3.8-flash-tts).' });

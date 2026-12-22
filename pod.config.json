@@ -7,8 +7,12 @@
   "baseUrl": "https://infoxicator-private-pod.mcp-events.workers.dev",
   "localBaseUrl": "http://127.0.0.1:8787",
   "bucket": "infoxicator-private-podcast",
-  "cast": "Mark=Puck,Claire=Sulafat",
-  "style": "Upbeat, smart, dry-witted daily tech and business morning podcast like The Hustle Daily Show. Conversational, crisp pacing, warm chemistry, genuine reactions and light laughs, zero cheesy radio-DJ hype.",
+  "cast": "Mark=Achird,Claire=Sulafat",
+  "style": "Upbeat, smart, dry-witted daily tech and business morning podcast like The Hustle Daily Show. Conversational, crisp pacing, warm chemistry, genuine reactions and light laughs, zero cheesy radio-DJ hype. Pronounce infoxication and infoxicator smoothly like intoxication with an F sound instead of T.",
+  "pronunciations": {
+    "infoxicator": "In-fox-i-cator",
+    "infoxication": "in-fox-i-cation"
+  },
   "ttsModel": "gemini-3.8-flash-tts",
   "keychainService": "com.infoxicator.private-pod",
   "music": {

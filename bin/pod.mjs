@@ -163,7 +163,8 @@ async function render(config, flags) {
   const apiKey = backend === 'mock' ? undefined : await geminiKey(config);
   if (backend === 'gemini' && !apiKey) throw new Error('Set GEMINI_API_KEY or store it in Keychain as gemini-api-key.');
   const rendered = await renderEpisode(chapters, {
-    title, backend, model, apiKey, pauseMs, music: musicConfig, forceMusic: Boolean(flags.music), out: flags.out, chaptersOut,
+    title, backend, model, apiKey, pauseMs, music: musicConfig, forceMusic: Boolean(flags.music),
+    pronunciations: config.pronunciations, out: flags.out, chaptersOut,
   });
   printResult(flags, rendered,
     `Rendered ${rendered.audio} (${durationLabel(rendered.duration)}, ${rendered.size} bytes)\nChapters: ${rendered.chaptersFile}`);

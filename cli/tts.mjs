@@ -43,7 +43,18 @@ function parseTurns(script, speakers) {
   return turns;
 }
 
-export function geminiPayload(chapter, model = 'gemini-3.8-flash-tts') {
+export function applyPronunciations(text, pronunciations) {
+  if (!pronunciations || typeof pronunciations !== 'object') return text;
+  let result = text;
+  for (const [term, spoken] of Object.entries(pronunciations)) {
+    if (!term || !spoken) continue;
+    const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    result = result.replace(new RegExp(`\\b${escaped}\\b`, 'gi'), spoken);
+  }
+  return result;
+}
+
+export function geminiPayload(chapter, model = 'gemini-3.8-flash-tts', pronunciations) {
   const speakers = Object.entries(chapter.cast);
   const voiceConfig = (voiceName) => ({ prebuiltVoiceConfig: { voiceName } });
   const speechConfig = speakers.length === 1
@@ -51,8 +62,9 @@ export function geminiPayload(chapter, model = 'gemini-3.8-flash-tts') {
     : { multiSpeakerVoiceConfig: {
       speakerVoiceConfigs: speakers.map(([speaker, voice]) => ({ speaker, voiceConfig: voiceConfig(voice) })),
     } };
+  const rawScript = applyPronunciations(chapter.script, pronunciations);
   if (/^gemini-2\.5-/i.test(model)) {
-    const script = chapter.script.replace(/^\s*([^:[\]\n]+?)\s*\[([^\]\n]+)\]\s*:/gm, '$1: [$2]')
+    const script = rawScript.replace(/^\s*([^:[\]\n]+?)\s*\[([^\]\n]+)\]\s*:/gm, '$1: [$2]')
       .replace(/^([^:\n]+):\s*/gm, (line, speaker) =>
         speakers.length === 1 && speaker === speakers[0][0] ? '' : line,
       );
@@ -67,7 +79,7 @@ export function geminiPayload(chapter, model = 'gemini-3.8-flash-tts') {
       generationConfig: { responseModalities: ['AUDIO'], speechConfig },
     };
   }
-  const turns = parseTurns(chapter.script, speakers);
+  const turns = parseTurns(rawScript, speakers);
   const parts = turns.map(({ speaker, text }) => {
     const speechMetadata = {};
     if (speakers.length > 1) speechMetadata.speaker = speaker;
@@ -80,7 +92,7 @@ export function geminiPayload(chapter, model = 'gemini-3.8-flash-tts') {
   };
 }
 
-export async function geminiAudio(chapter, { model, apiKey, fetcher = fetch }) {
+export async function geminiAudio(chapter, { model, apiKey, pronunciations, fetcher = fetch }) {
   let response;
   try {
     response = await fetcher(
@@ -88,7 +100,7 @@ export async function geminiAudio(chapter, { model, apiKey, fetcher = fetch }) {
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-        body: JSON.stringify(geminiPayload(chapter, model)),
+        body: JSON.stringify(geminiPayload(chapter, model, pronunciations)),
         signal: AbortSignal.timeout(180_000),
       },
     );
@@ -134,7 +146,7 @@ export async function synthesize(chapter, file, options, index) {
       : ['--multi-speaker', cast.map(([name, voice]) => `${name}=${voice}`).join(',')];
     try {
       await run('gemini-api', ['tts', '--model', options.model, ...voices,
-        ...(chapter.style ? ['--style', chapter.style] : []), '--out', file, '--', chapter.script], {
+        ...(chapter.style ? ['--style', chapter.style] : []), '--out', file, '--', applyPronunciations(chapter.script, options.pronunciations)], {
         env: options.apiKey ? { ...process.env, GEMINI_API_KEY: options.apiKey } : process.env,
       });
     } catch (error) {

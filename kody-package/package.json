@@ -15,6 +15,7 @@
     ".": "./src/get-briefings.js",
     "./submit-briefing": "./src/submit-briefing.js",
     "./submit-draft": "./src/submit-draft.js",
+    "./trigger-publish": "./src/trigger-publish.js",
     "./get-briefings": "./src/get-briefings.js",
     "./record-episode": "./src/record-episode.js",
     "./list-history": "./src/list-history.js"
@@ -29,6 +30,13 @@
       "agents",
       "daily-show"
     ],
-    "searchText": "Infoxicator Daily Show podcast briefings inbox submitBriefing getBriefings recordEpisode listHistory grok-bot muse chatgpt-dot"
+    "searchText": "Infoxicator Daily Show podcast briefings inbox submitBriefing submitDraft triggerPublish getBriefings recordEpisode listHistory grok-bot muse chatgpt-dot",
+    "credentials": {
+      "github-actions": {
+        "kind": "secret",
+        "provider": "github-actions",
+        "description": "Fine-grained GitHub PAT with Actions: Read and write on infoxicator/private-pod only, used to dispatch daily-podcast.yml on demand."
+      }
+    }
   }
 }

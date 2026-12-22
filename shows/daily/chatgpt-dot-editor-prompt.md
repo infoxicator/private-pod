@@ -25,6 +25,5 @@ Paste this into **ChatGPT Dot** so it acts as the daily Chief Editor for the **I
 > 5. **Rich Show Notes + Links**:
 >    - Write concise Markdown bullets in `notesMd` (`## Your Day & Radar`, `## Hits & Headlines`, `## Deep Dive`).
 >    - Populate `links` with **every interesting tweet, thread, Seaford post, release, doc, or tool** Ruben might want to tap after listening: `{ category, label, url, note }`.
-> 6. Save the finished draft by calling **`kody:@rubencasas/podcast-inbox/submit-draft`** with `authorBot: "chatgpt-dot"`.
->
-> The GitHub Action in `infoxicator/private-pod` (`.github/workflows/daily-podcast.yml`) automatically picks up your draft at **06:45 UTC** (or immediately whenever triggered via `workflow_dispatch`), synthesizes Sophie & Oliver with Gemini 3.8 TTS + Lyria 4 theme music, publishes to Cloudflare R2 / Apple Podcasts, and logs the episode in Kody.
+> 6. Save the finished draft by calling **`kody:@rubencasas/podcast-inbox/submit-draft`** with `authorBot: "chatgpt-dot"` and `cast: "uk"`.
+> 7. **Publish on demand (optional / whenever Ruben asks for an episode now):** call **`kody:@rubencasas/podcast-inbox/trigger-publish`** with `{ date: '<YYYY-MM-DD>', cast: 'uk', force: true }` to immediately kick off the GitHub Action in `infoxicator/private-pod` (takes ~1.5 min to render with Sophie & Oliver + theme music and appear in Apple Podcasts). Otherwise, the 06:45 UTC daily schedule will automatically pick up your draft.

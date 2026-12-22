@@ -68,7 +68,7 @@ test('Gemini REST request scopes speaker config, hides the key from the URL and 
     const { speakerVoiceConfigs } = payload.generationConfig.speechConfig.multiSpeakerVoiceConfig;
     assert.deepEqual(speakerVoiceConfigs.map(({ speaker }) => speaker), ['Sam', 'Marco']);
     assert.deepEqual(payload.contents[0].parts, [
-      { text: '[curious] Why?', speechMetadata: { speaker: 'Sam', style: 'Relaxed' } },
+      { text: 'Why?', speechMetadata: { speaker: 'Sam', style: 'Relaxed Delivery tone: curious.' } },
       { text: 'Here is why.', speechMetadata: { speaker: 'Marco', style: 'Relaxed' } },
     ]);
     return Response.json({ candidates: [{ content: { parts: [{

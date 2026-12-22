@@ -23,7 +23,6 @@ export function pcmToWav(pcm) {
 
 function parseTurns(script, speakers) {
   const speakerNames = new Set(speakers.map(([name]) => name));
-  const solo = speakers.length === 1;
   const turns = [];
   for (const rawLine of script.split('\n')) {
     const line = rawLine.trim();
@@ -33,8 +32,7 @@ function parseTurns(script, speakers) {
       const speaker = match[1].trim();
       const cue = match[2]?.trim();
       const body = match[3].trim();
-      const text = cue && !solo ? `[${cue}] ${body}` : body;
-      turns.push({ speaker, text, cue: solo ? cue : undefined });
+      turns.push({ speaker, text: body, cue });
     } else if (turns.length) {
       turns[turns.length - 1].text += ` ${line}`;
     } else {

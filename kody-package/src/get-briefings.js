@@ -24,7 +24,7 @@ export default async function getBriefings(opts = {}) {
   const bucket = packageStorage();
   await ensureSchema(bucket);
 
-  const [dropsRes, histRes] = await bucket.sqlBatch([
+  const [dropsRes, histRes, draftRes] = await bucket.sqlBatch([
     {
       query: 'SELECT date, bot, status, payload_json, updated_at FROM briefings WHERE date = ? ORDER BY bot ASC',
       params: [date],
@@ -32,6 +32,10 @@ export default async function getBriefings(opts = {}) {
     {
       query: 'SELECT date, slug, title, main_story, headlines_json, bots_json, host_team, duration_sec, published_at FROM episodes ORDER BY date DESC LIMIT ?',
       params: [historyDays],
+    },
+    {
+      query: 'SELECT date, author_bot, payload_json, updated_at FROM drafts WHERE date = ? LIMIT 1',
+      params: [date],
     },
   ]);
 
@@ -55,11 +59,17 @@ export default async function getBriefings(opts = {}) {
     publishedAt: row.published_at,
   }));
 
+  const draftRow = (draftRes.rows ?? [])[0];
+  const draft = draftRow
+    ? { ...JSON.parse(draftRow.payload_json), authorBot: draftRow.author_bot, updatedAt: draftRow.updated_at }
+    : null;
+
   return {
     date,
     briefings,
     contributingBots,
     recentEpisodes,
+    draft,
     suggestedHostTeam: 'uk',
   };
 }

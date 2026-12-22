@@ -30,7 +30,7 @@ async function storageQuery({ packageId, token, query, params = [], writable = f
 }
 
 export async function fetchKodyInbox({ packageId, token, date = todayLondonDate(), historyDays = 14 }) {
-  const [drops, episodes] = await Promise.all([
+  const [drops, episodes, drafts] = await Promise.all([
     storageQuery({
       packageId,
       token,
@@ -43,6 +43,12 @@ export async function fetchKodyInbox({ packageId, token, date = todayLondonDate(
       query: 'SELECT date, slug, title, main_story, headlines_json, bots_json, host_team, duration_sec, published_at FROM episodes ORDER BY date DESC LIMIT ?',
       params: [historyDays],
     }),
+    storageQuery({
+      packageId,
+      token,
+      query: 'SELECT date, author_bot, payload_json, updated_at FROM drafts WHERE date = ? LIMIT 1',
+      params: [date],
+    }).catch(() => []),
   ]);
 
   const briefings = drops.map((row) => ({
@@ -65,7 +71,12 @@ export async function fetchKodyInbox({ packageId, token, date = todayLondonDate(
     publishedAt: row.published_at,
   }));
 
-  return { date, briefings, contributingBots, recentEpisodes };
+  const draftRow = drafts[0];
+  const draft = draftRow
+    ? { ...JSON.parse(draftRow.payload_json), authorBot: draftRow.author_bot, updatedAt: draftRow.updated_at }
+    : null;
+
+  return { date, briefings, contributingBots, recentEpisodes, draft };
 }
 
 export async function recordKodyEpisode({

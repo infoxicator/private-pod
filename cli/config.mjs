@@ -46,9 +46,11 @@ async function keychainValue(config, account) {
 }
 
 export async function feedToken(config, local) {
-  const token = (local ? process.env.PODCAST_TOKEN : undefined) ?? await keychainValue(config, 'feed-token');
+  const token = (local ? process.env.PODCAST_TOKEN : undefined)
+    ?? await keychainValue(config, 'feed-token')
+    ?? process.env.PODCAST_TOKEN;
   if (!token || !tokenPattern.test(token)) {
-    throw new Error('No valid feed token. Run pod init, or set a 64-character hex PODCAST_TOKEN for local testing.');
+    throw new Error('No valid feed token. Run pod init, or set a 64-character hex PODCAST_TOKEN.');
   }
   return token;
 }

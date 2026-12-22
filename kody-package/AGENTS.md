@@ -4,6 +4,7 @@
 
 ```ts
 import submitBriefing from 'kody:@rubencasas/podcast-inbox/submit-briefing'
+import submitDraft from 'kody:@rubencasas/podcast-inbox/submit-draft'
 import getBriefings from 'kody:@rubencasas/podcast-inbox/get-briefings'
 import recordEpisode from 'kody:@rubencasas/podcast-inbox/record-episode'
 import listHistory from 'kody:@rubencasas/podcast-inbox/list-history'

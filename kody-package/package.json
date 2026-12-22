@@ -14,6 +14,7 @@
   "exports": {
     ".": "./src/get-briefings.js",
     "./submit-briefing": "./src/submit-briefing.js",
+    "./submit-draft": "./src/submit-draft.js",
     "./get-briefings": "./src/get-briefings.js",
     "./record-episode": "./src/record-episode.js",
     "./list-history": "./src/list-history.js"

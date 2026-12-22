@@ -3,7 +3,8 @@ import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { parseArgs } from 'node:util';
 import { baseUrl, cloudflareToken, feedToken, geminiKey, initToken, kodyToken, locked, origin, readConfig, root, stateDir, writeConfig } from '../cli/config.mjs';
-import { fetchKodyInbox, todayLondonDate } from '../cli/kody.mjs';
+import { fetchKodyInbox, recordKodyEpisode, todayLondonDate } from '../cli/kody.mjs';
+import { generateDailyScreenplay, normalizeDraft, renderDailyScreenplay } from '../cli/daily.mjs';
 import { library, prepareEpisode, requireSlug } from '../cli/episodes.mjs';
 import { durationLabel } from '../cli/feed.mjs';
 import { createStorage, persistence, provisionBucket, wrangler } from '../cli/r2.mjs';
@@ -53,6 +54,15 @@ const commands = {
   inbox: {
     usage: 'pod inbox [--date <YYYY-MM-DD>] [--json]',
     flags: { date: 'string', json: 'boolean' },
+  },
+  daily: {
+    usage: 'pod daily [--date <YYYY-MM-DD>] [--cast <uk|us|Name=Voice,...>] [--editor-model <model>]\n' +
+      '          [--force] [--dry-run] [--no-publish] [--no-music] [--mock-tts] [--local] [--json]',
+    flags: {
+      date: 'string', cast: 'string', 'editor-model': 'string', force: 'boolean',
+      'dry-run': 'boolean', 'no-publish': 'boolean', 'no-music': 'boolean',
+      'mock-tts': 'boolean', local: 'boolean', json: 'boolean',
+    },
   },
   dev: {
     usage: 'pod dev',
@@ -216,13 +226,125 @@ async function main(args) {
     if (!packageId) throw new Error('Set kody.packageId in pod.config.json.');
     const date = flags.date ?? todayLondonDate();
     const bundle = await fetchKodyInbox({ packageId, token, date });
-    const summary = bundle.briefings.length
-      ? `Kody inbox for ${bundle.date} (${bundle.briefings.length} bot drops):\n` +
+    const summary = bundle.briefings.length || bundle.draft
+      ? `Kody inbox for ${bundle.date} (${bundle.briefings.length} bot drops${bundle.draft ? `, custom draft by ${bundle.draft.authorBot}` : ''}):\n` +
         bundle.briefings.map((b) =>
           `  ${b.bot} [${b.status}] — ${b.headlines?.length ?? 0} headlines${b.deepDive ? `, deep dive: "${b.deepDive.topic}"` : ''}`,
         ).join('\n')
       : `No bot briefings in Kody inbox for ${bundle.date} yet.`;
     printResult(flags, bundle, summary);
+    return;
+  }
+  if (command === 'daily') {
+    const kToken = await kodyToken(config);
+    if (!kToken) throw new Error('Set KODY_API_TOKEN or store it in Keychain as kody-api-token.');
+    const packageId = config.kody?.packageId;
+    if (!packageId) throw new Error('Set kody.packageId in pod.config.json.');
+    const date = flags.date ?? todayLondonDate();
+    const bundle = await fetchKodyInbox({ packageId, token: kToken, date });
+
+    const existing = bundle.recentEpisodes.find((ep) => ep.date === date);
+    const draftIsNewer = Boolean(existing && bundle.draft && Date.parse(bundle.draft.updatedAt) > Date.parse(existing.publishedAt));
+    if (existing && !flags.force && !draftIsNewer) {
+      printResult(flags, { skipped: true, reason: 'already_published', date, slug: existing.slug },
+        `Already published ${date} (${existing.slug}). Pass --force to re-publish.`);
+      return;
+    }
+    if (!bundle.draft && !bundle.contributingBots.length) {
+      printResult(flags, { skipped: true, reason: 'no_briefings', date },
+        `No ready bot briefings or drafts in Kody for ${date}.`);
+      return;
+    }
+
+    const castKey = flags.cast ?? bundle.draft?.cast;
+    const castSpec = castKey ? (config.casts?.[castKey] ?? castKey) : config.cast;
+    const hostTeam = castKey === 'us' || /Claire|Mark/i.test(castSpec) ? 'us' : 'uk';
+    const editorModel = flags['editor-model'] ?? process.env.POD_EDITOR_MODEL ?? 'gemini-4-neon';
+    const gKey = await geminiKey(config);
+
+    let screenplay;
+    if (bundle.draft) {
+      screenplay = normalizeDraft(bundle.draft, bundle);
+    } else {
+      if (!gKey) throw new Error('Set GEMINI_API_KEY or store it in Keychain as gemini-api-key.');
+      screenplay = await generateDailyScreenplay({
+        bundle, cast: parseCast(castSpec), model: editorModel, apiKey: gKey,
+      });
+      screenplay.source = `editor:${editorModel}`;
+    }
+
+    if (flags['dry-run']) {
+      const words = screenplay.segments.reduce((n, s) => n + s.script.trim().split(/\s+/).length, 0);
+      printResult(flags, {
+        dryRun: true, date, hostTeam, source: screenplay.source, title: screenplay.title,
+        summary: screenplay.summary, spokenWords: words,
+        chapters: screenplay.segments.map((s) => ({ role: s.role, chapter: s.chapter })),
+        linksCount: screenplay.links?.length ?? 0,
+        notesMd: screenplay.notesMd,
+      }, `Dry run OK for ${date}: "${screenplay.title}" (${words} words, ${screenplay.links?.length ?? 0} links, source=${screenplay.source}).`);
+      return;
+    }
+
+    if (!flags['mock-tts'] && !gKey) throw new Error('Set GEMINI_API_KEY or store it in Keychain as gemini-api-key.');
+    const musicConfig = !flags['no-music'] && config.music
+      ? {
+        intro: config.music.intro ? join(root, config.music.intro) : undefined,
+        sting: config.music.sting ? join(root, config.music.sting) : undefined,
+        outro: config.music.outro ? join(root, config.music.outro) : undefined,
+        introLeadSec: config.music.introLeadSec,
+        introTailSec: config.music.introTailSec,
+        outroLeadSec: config.music.outroLeadSec,
+        outroTailSec: config.music.outroTailSec,
+      }
+      : undefined;
+
+    const { workDir, cleanup, notesPath, rendered } = await renderDailyScreenplay({
+      screenplay, config, castSpec, apiKey: gKey, musicConfig, mockTts: Boolean(flags['mock-tts']),
+    });
+    const slug = `${date}-daily`;
+    try {
+      if (flags['no-publish']) {
+        printResult(flags, { date, slug, title: screenplay.title, source: screenplay.source, ...rendered },
+          `Rendered "${screenplay.title}" (${durationLabel(rendered.duration)}) — skipped publishing.`);
+        return;
+      }
+      const local = Boolean(flags.local);
+      const cfToken = local ? undefined : await cloudflareToken(config);
+      const db = library(createStorage(config.bucket, local, cfToken), cachePath(config, local));
+      await locked(local ? 'local' : 'remote', async () => {
+        const prefix = `${baseUrl(config, local)}/${await feedToken(config, local)}`;
+        const episode = await db.publish(config, prefix, await prepareEpisode({
+          title: screenplay.title,
+          audio: rendered.audio,
+          chapters: rendered.chaptersFile,
+          notes: notesPath,
+          summary: screenplay.summary,
+          slug,
+        }));
+        if (!local) {
+          await recordKodyEpisode({
+            packageId,
+            token: kToken,
+            date,
+            slug,
+            title: screenplay.title,
+            mainStory: screenplay.mainStory,
+            headlinesCovered: screenplay.headlinesCovered,
+            botsCredited: screenplay.botsCredited,
+            hostTeam,
+            durationSec: rendered.duration,
+          });
+        }
+        const { mediaHash, notes, ...result } = episode;
+        printResult(flags, { ...result, hostTeam, source: screenplay.source },
+          `Published "${episode.title}" (${slug}, ${durationLabel(rendered.duration)}, source=${screenplay.source}).`);
+      });
+    } finally {
+      if (cleanup) {
+        const { rm } = await import('node:fs/promises');
+        await rm(workDir, { recursive: true, force: true });
+      }
+    }
     return;
   }
   const local = Boolean(flags.local);

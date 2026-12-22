@@ -67,5 +67,13 @@ export async function ensureSchema(bucket) {
         published_at TEXT NOT NULL
       )`,
     },
+    {
+      query: `CREATE TABLE IF NOT EXISTS drafts (
+        date TEXT PRIMARY KEY,
+        author_bot TEXT NOT NULL,
+        payload_json TEXT NOT NULL,
+        updated_at TEXT NOT NULL
+      )`,
+    },
   ]);
 }

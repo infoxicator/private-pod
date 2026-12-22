@@ -5,6 +5,7 @@ import { parseCast, loadSegments, parseSegment } from '../cli/segments.mjs';
 import { generateFeed } from '../cli/feed.mjs';
 import { root, readConfig } from '../cli/config.mjs';
 import { geminiAudio, geminiPayload, applyPronunciations } from '../cli/tts.mjs';
+import { formatShowNotes } from '../cli/daily.mjs';
 import { collectBriefings } from '../briefings/sources.mjs';
 
 const defaults = { cast: parseCast('Sam=Charon,Marco=Puck'), style: 'Relaxed' };
@@ -87,6 +88,14 @@ test('Gemini REST request scopes speaker config, hides the key from the URL and 
     applyPronunciations('Welcome to the Infoxicator show on infoxication.', { infoxicator: 'Infox-icator', infoxication: 'infox-ication' }),
     'Welcome to the Infox-icator show on infox-ication.',
   );
+  const formattedNotes = formatShowNotes('## Your Day & Radar\n- Mild morning.', [
+    { category: 'Tweets & Threads', label: 'Deepnote benchmark', url: 'https://x.com/i/trending/2135406727067566123', note: '6.8% accurate' },
+    { category: 'Tweets & Threads', label: 'Duplicate ignored', url: 'https://x.com/i/trending/2135406727067566123' },
+    { category: 'Bad', label: 'Unsafe', url: 'javascript:alert(1)' },
+  ]);
+  assert.match(formattedNotes, /## Links & Things to Check Out/);
+  assert.match(formattedNotes, /\[Deepnote benchmark\]\(https:\/\/x\.com\/i\/trending\/2135406727067566123\) — 6\.8% accurate/);
+  assert.doesNotMatch(formattedNotes, /Duplicate ignored|javascript:/);
   await assert.rejects(geminiAudio(chapter, {
     ...options, fetcher: async () => new Response('fake-api-key', { status: 403 }),
   }), { message: 'Gemini TTS returned HTTP 403 for "Discussion" (model gemini-3.8-flash-tts).' });

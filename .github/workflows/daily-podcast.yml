@@ -1,0 +1,79 @@
+name: Infoxicator Daily Show
+
+on:
+  schedule:
+    # 06:45 UTC every morning (06:45 GMT / 07:45 BST)
+    - cron: '45 6 * * *'
+  workflow_dispatch:
+    inputs:
+      date:
+        description: 'Target date (YYYY-MM-DD in Europe/London). Leave blank for today.'
+        required: false
+        type: string
+      cast:
+        description: 'Host cast preset (uk or us). Leave blank for default (uk).'
+        required: false
+        type: choice
+        default: uk
+        options:
+          - uk
+          - us
+      editor_model:
+        description: 'Gemini model used when no custom bot draft is in Kody.'
+        required: false
+        default: gemini-4-neon
+        type: string
+      force:
+        description: 'Re-render and republish even if this date was already published.'
+        required: false
+        default: false
+        type: boolean
+      dry_run:
+        description: 'Generate screenplay & show notes without rendering TTS or publishing.'
+        required: false
+        default: false
+        type: boolean
+
+concurrency:
+  group: infoxicator-daily-podcast
+  cancel-in-progress: false
+
+jobs:
+  produce:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install FFmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Produce and publish daily episode
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PODCAST_TOKEN: ${{ secrets.PODCAST_TOKEN }}
+          KODY_API_TOKEN: ${{ secrets.KODY_API_TOKEN }}
+          INPUT_DATE: ${{ inputs.date }}
+          INPUT_CAST: ${{ inputs.cast }}
+          INPUT_EDITOR_MODEL: ${{ inputs.editor_model }}
+          INPUT_FORCE: ${{ inputs.force }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          args=(bin/pod.mjs daily --json)
+          if [ -n "$INPUT_DATE" ]; then args+=(--date "$INPUT_DATE"); fi
+          if [ -n "$INPUT_CAST" ]; then args+=(--cast "$INPUT_CAST"); fi
+          if [ -n "$INPUT_EDITOR_MODEL" ]; then args+=(--editor-model "$INPUT_EDITOR_MODEL"); fi
+          if [ "$INPUT_FORCE" = "true" ]; then args+=(--force); fi
+          if [ "$INPUT_DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          node "${args[@]}"

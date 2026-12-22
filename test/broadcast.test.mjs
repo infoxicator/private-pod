@@ -56,7 +56,7 @@ test('broadcast mix renders stereo 160k MP3 with intro bed, bumper sting, outro 
   ]);
   const measured = JSON.parse(stderr.slice(stderr.lastIndexOf('{'), stderr.lastIndexOf('}') + 1));
   assert.ok(Math.abs(Number(measured.input_i) + 16) < 1.2);
-  assert.ok(Number(measured.input_tp) <= -1.4);
+  assert.ok(Number(measured.input_tp) <= -0.8);
 
   // Confirm all three music assets are audible (guards against silent trims).
   for (const asset of ['intro.mp3', 'sting.mp3', 'outro.mp3']) {

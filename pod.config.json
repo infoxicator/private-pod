@@ -12,7 +12,7 @@
     "uk": "Sophie=en-gb-commercial-9,Oliver=en-gb-podcaster-1",
     "us": "Claire=Sulafat,Mark=Achird"
   },
-  "style": "Upbeat, lively, warm, witty daily tech and business morning podcast like The Hustle Daily Show. Bright conversational energy, crisp pacing, warm chemistry, genuine reactions and light laughs, zero flat deadpan and zero cheesy radio-DJ hype. Pronounce infoxication and infoxicator smoothly like intoxication with an F sound instead of T.",
+  "style": "Upbeat, warm, lively daily morning briefing podcast like The Hustle Daily Show, optimized for clean comprehension at 2x playback speed. Use measured, unhurried 1x delivery with crisp consonant enunciation, clean pauses between ideas, short natural sentences, bright chemistry, and zero rushed run-ons or deadpan delivery. Pronounce infoxication and infoxicator smoothly like intoxication with an F sound instead of T.",
   "pronunciations": {
     "infoxicator": "In-fox-i-cator",
     "infoxication": "in-fox-i-cation"
@@ -27,9 +27,9 @@
     "intro": "assets/music/intro.mp3",
     "sting": "assets/music/sting.mp3",
     "outro": "assets/music/outro.mp3",
-    "introLeadSec": 6.5,
-    "introTailSec": 3.5,
-    "outroLeadSec": 4.2,
-    "outroTailSec": 6.5
+    "introLeadSec": 5.0,
+    "introTailSec": 2.5,
+    "outroLeadSec": 3.5,
+    "outroTailSec": 5.0
   }
 }

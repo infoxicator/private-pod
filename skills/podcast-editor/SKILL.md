@@ -13,31 +13,33 @@ description: Produce and publish a 6–8 minute episode of the Infoxicator Daily
    - **Or via Kody MCP**: call `kody:@rubencasas/podcast-inbox/get-briefings` with `{ date: '<YYYY-MM-DD>' }`.
 4. If one or two bots didn't post today, continue cleanly with the drops available and credit only the contributing bots in the outro. If zero drops exist, stop and tell the user rather than inventing news.
 
-## Step 2: Editorial Triage (6–8 Minute Cut)
+## Step 2: Editorial Triage (5–6 Minute Cut, Optimized for 2× Speed)
+- **Lead with personal & day-planning items**: anything Ruben should know or plan around today (calendar, Seaford weather/wing-foil, local Seaford updates, deadlines/CFPs, pending tasks/agent runs) goes first in **Your Day & Radar** (220–280 words).
 - Merge overlapping stories across the 3 bots — never read bot logs one-by-one.
 - Select:
-  - **1 Main Story** (500–640 words, ~3.5–4.2 min): the single richest, most debatable, or highest-impact topic.
-  - **3–4 Hits & Headlines** (300–380 words total, ~2.2 min): fast, punchy items with concrete numbers; end on a lighter/offbeat note when available.
+  - **2–3 Hits & Headlines** (200–260 words total): crisp tech/AI/MCP updates relevant to Ruben + optional 15s wild card.
+  - **1 Tight Deep Dive** (220–270 words, ~1.5 min at 1×): cut bloat — 1 sharp tension, 2 concrete facts, 1 takeaway for Ruben.
 - Cut routine maintenance noise, duplicate items, and already-covered stories unless there is a genuine update.
 - Ground every claim in the Kody drops or directly fetched source URLs. Never fabricate stats or quotes.
 
-## Step 3: Draft the 5 Numbered Scripts & Show Notes
-Use **Team UK as the default host duo** (`--cast uk`: **Sophie** `en-gb-commercial-9` as lead host, **Oliver** `en-gb-podcaster-1` as co-host), rotating to **Team US** (`--cast us`: **Claire** `Sulafat` as lead, **Mark** `Achird` as co-host) when rotating or requested. The female host leads the cold open, hook, headlines anchor, main story framing, and sign-off.
+## Step 3: Draft the 6 Numbered Scripts & Show Notes
+Use **Team UK as the default host duo** (`--cast uk`: **Sophie** `en-gb-commercial-9` as lead host, **Oliver** `en-gb-podcaster-1` as upbeat co-host), rotating to **Team US** (`--cast us`: **Claire** `Sulafat` as lead, **Mark** `Achird` as co-host) when rotating or requested. The female host leads the cold open, hook, headlines anchor, deep dive framing, and sign-off.
 
 Write into `/tmp/infoxicator-daily-<YYYY-MM-DD>/`:
-1. `01-cold-open.txt` — `# chapter: Intro`, `# role: cold-open` (15–22 words, dry greeting from Sophie/Claire with day, date, co-host, "Infoxicator Daily Show").
-2. `02-hook.txt` — `# chapter: none`, `# role: hook` (50–65 words, wry tease of the main story by the lead host ending with *"…plus the hits and headlines right after this."*).
-3. `03-headlines.txt` — `# chapter: Hits & Headlines`, `# role: chapter` (300–380 words, crisp lead rundown + 1–2 witty co-host reactions).
-4. `04-main-story.txt` — `# chapter: <Short Story Title>`, `# role: chapter` (500–640 words, lively two-way banter with concrete facts and pushback).
-5. `05-outro.txt` — `# chapter: none`, `# role: outro` (35–50 words, warm sign-off crediting today's contributing bots + *"We will see you tomorrow."*).
-6. `notes.md` — concise Markdown show notes with bullet takeaways and clean clickable source links (do *not* write timestamps; `pod publish` injects exact `MM:SS` links automatically).
+1. `01-cold-open.txt` — `# chapter: Intro`, `# role: cold-open` (15–20 words, warm greeting from Sophie/Claire).
+2. `02-hook.txt` — `# chapter: none`, `# role: hook` (35–50 words, crisp tease of today's day-planning radar + deep dive).
+3. `03-your-day.txt` — `# chapter: Your Day & Radar`, `# role: chapter` (220–280 words, personal & actionable items to plan Ruben's day).
+4. `04-headlines.txt` — `# chapter: Hits & Headlines`, `# role: chapter` (200–260 words, 2–3 sharp tech/AI hits + optional fun wild card).
+5. `05-deep-dive.txt` — `# chapter: <Short Story Title>`, `# role: chapter` (220–270 words, tight punchy deep dive).
+6. `06-outro.txt` — `# chapter: none`, `# role: outro` (30–40 words, warm sign-off crediting today's contributing bots + *"We will see you tomorrow."*).
+7. `notes.md` — concise Markdown show notes with bullet takeaways and clean clickable source links (do *not* write timestamps; `pod publish` injects exact `MM:SS` links automatically).
 
-### Pre-Render Quality Gate
-Check all 5 files before calling `pod render`:
-- Total spoken words between **880 and 1,180 words** (hits 6–8 minutes with music).
-- Zero raw URLs, file paths, CLI flags, or commit hashes in dialogue.
-- Zero banned AI clichés (see `shows/daily/format.md`).
-- Short 1–3 sentence turns; natural contractions; sparse bracketed cues (`[warm]`, `[dry]`, `[curious]`, `[laughing]`, `[amused]`).
+### Pre-Render Quality Gate (2× Playback Ready)
+Check all files before calling `pod render`:
+- Total spoken words between **720 and 920 words** (~5–6 min at 1× → ~2.5–3 min at 2×).
+- Short, crisp 8–16 word sentences with clean period/em-dash beats (no tangled clauses that mush together at 2×).
+- Zero raw URLs, file paths, CLI flags, or commit hashes in dialogue; zero banned AI clichés.
+- Short 1–3 sentence turns; upbeat cues (`[upbeat]`, `[warm]`, `[curious]`, `[amused]`, `[laughing]`); never `[dry]`.
 
 ## Step 4: Render with Broadcast Music & Verify
 Run from `/Users/rubencasas/.t3/projects/private-pod`:

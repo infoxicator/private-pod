@@ -7,9 +7,9 @@
   "baseUrl": "https://infoxicator-private-pod.mcp-events.workers.dev",
   "localBaseUrl": "http://127.0.0.1:8787",
   "bucket": "infoxicator-private-podcast",
-  "cast": "Sophie=en-gb-commercial-9,Oliver=en-gb-concierge-3",
+  "cast": "Sophie=en-gb-commercial-9,Oliver=en-gb-podcaster-1",
   "casts": {
-    "uk": "Sophie=en-gb-commercial-9,Oliver=en-gb-concierge-3",
+    "uk": "Sophie=en-gb-commercial-9,Oliver=en-gb-podcaster-1",
     "us": "Claire=Sulafat,Mark=Achird"
   },
   "style": "Upbeat, smart, dry-witted daily tech and business morning podcast like The Hustle Daily Show. Conversational, crisp pacing, warm chemistry, genuine reactions and light laughs, zero cheesy radio-DJ hype. Pronounce infoxication and infoxicator smoothly like intoxication with an F sound instead of T.",

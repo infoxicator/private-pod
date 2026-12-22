@@ -8,14 +8,14 @@
 
 ## 1. Rotating Casts & Chemistry
 
-**Team UK is the default host duo**, with **Sophie** leading the show (cold open, hook, headlines anchor, main story framing, and sign-off) and **Oliver** as the warm, dry-witted Manchester co-host. Rotate occasionally with **Team US** (`--cast us`) if you want a change of pace.
+**Team UK is the default host duo**, with **Sophie** leading the show (cold open, hook, headlines anchor, main story framing, and sign-off) and **Oliver** as the dry-witted Southern British co-host. Rotate occasionally with **Team US** (`--cast us`) if you want a change of pace.
 
-### Team UK — Default (`--cast uk` / `Sophie=en-gb-commercial-9,Oliver=en-gb-concierge-3`)
+### Team UK — Default (`--cast uk` / `Sophie=en-gb-commercial-9,Oliver=en-gb-podcaster-1`)
 - **Sophie (`en-gb-commercial-9`) — Lead Host & Anchor (Vale-inspired)**
   - Bright, warm, curious, expressive modern Southern British voice with sparkling energy, natural laughs, and crisp pacing.
   - Leads the cold open, hook, Hits & Headlines rundown, Main Story framing, and outro sign-off.
-- **Oliver (`en-gb-concierge-3`) — Co-Host & Dry-Witted Reactor**
-  - Warm, engaging Manchester voice with understated northern dry humor, sharp pushback, and practical engineering instincts.
+- **Oliver (`en-gb-podcaster-1`) — Co-Host & Dry-Witted Reactor**
+  - Relaxed, intimate Southern English radio-host delivery (BBC Radio 4 meets *The Hustle Daily Show*) with understated dry humor, sharp pushback, and practical engineering instincts.
   - Riffs on 1–2 headlines and carries half of the Main Story debate.
 
 ### Team US — Rotating Alt (`--cast us` / `Claire=Sulafat,Mark=Achird`)
@@ -79,7 +79,7 @@
 ```text
 # chapter: Intro
 # role: cold-open
-# speakers: Sophie=en-gb-commercial-9,Oliver=en-gb-concierge-3
+# speakers: Sophie=en-gb-commercial-9,Oliver=en-gb-podcaster-1
 
 Sophie [warm]: Morning everyone! It's Tuesday, December twenty-second. I'm Sophie here with Oliver, and this is the Infoxicator Daily Show.
 ```
@@ -88,7 +88,7 @@ Sophie [warm]: Morning everyone! It's Tuesday, December twenty-second. I'm Sophi
 ```text
 # chapter: none
 # role: hook
-# speakers: Sophie=en-gb-commercial-9,Oliver=en-gb-concierge-3
+# speakers: Sophie=en-gb-commercial-9,Oliver=en-gb-podcaster-1
 
 Sophie [curious]: Ever wonder what happens when three AI bots actually share notes overnight instead of waking you up at four in the morning? Today we're digging into the biggest shift in personal agent workflows — plus the hits and headlines across AI, engineering, and your projects right after this.
 ```
@@ -97,7 +97,7 @@ Sophie [curious]: Ever wonder what happens when three AI bots actually share not
 ```text
 # chapter: Hits & Headlines
 # role: chapter
-# speakers: Sophie=en-gb-commercial-9,Oliver=en-gb-concierge-3
+# speakers: Sophie=en-gb-commercial-9,Oliver=en-gb-podcaster-1
 
 Sophie: Right, let's kick off with some quick hits. First up, Cloudflare just pushed a major update to its developer CLI — and if you've ever lost half a morning to a stubborn Wrangler config, they're betting a typed workflow saves a lot of headaches.
 Oliver [dry]: Honestly, anything that stops me debugging a half-remembered JSON flag before my first brew gets my vote.
@@ -111,7 +111,7 @@ Oliver [amused]: Careful, Sophie — don't give away the secret sauce. Let's get
 ```text
 # chapter: Why Shared Agent Memory Changes Everything
 # role: chapter
-# speakers: Sophie=en-gb-commercial-9,Oliver=en-gb-concierge-3
+# speakers: Sophie=en-gb-commercial-9,Oliver=en-gb-podcaster-1
 
 Sophie: Okay, onto today's main story. For the past year, everyone's been collecting specialist bots — one for research, one for code, one for daily triage. The catch is they all live in separate silos. Oliver, why does putting shared memory in the middle actually fix this?
 Oliver: Because the bottleneck was never intelligence, it was handoffs. When three bots each have half the picture, you end up as the human clipboard copying context between them all day.
@@ -123,7 +123,7 @@ Oliver [dry]: Exactly. Instead of thirty raw pings, you get one calm six-minute 
 ```text
 # chapter: none
 # role: outro
-# speakers: Sophie=en-gb-commercial-9,Oliver=en-gb-concierge-3
+# speakers: Sophie=en-gb-commercial-9,Oliver=en-gb-podcaster-1
 
 Sophie [warm]: All right, that's going to do it for us today! Thanks so much for tuning in to the Infoxicator Daily Show. Today's briefings came in from Grok Bot, Muse, and ChatGPT Dot.
 Oliver [warm]: Have a brilliant one out there, Ruben.

@@ -1,0 +1,4 @@
+# chapter: none
+# role: hook
+
+Mark [amused]: Ever wonder what happens when three AI bots actually share notes overnight instead of burying you in unread notifications? Today we're talking about the new private daily briefing stack — plus the hits and headlines across your projects right after this.

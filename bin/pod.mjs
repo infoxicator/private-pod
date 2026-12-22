@@ -18,10 +18,11 @@ const commands = {
   render: {
     usage: 'pod render --segments <dir-or-files...> --out <episode.mp3> [--chapters-out <file>]\n' +
       '           [--title <title>] [--cast <Sam=Charon,Marco=Puck>] [--style <direction>]\n' +
-      '           [--model <model>] [--pause-ms <800>] [--mock-tts | --tts-backend <gemini|gemini-api>] [--dry-run] [--json]',
+      '           [--model <model>] [--pause-ms <800>] [--music | --no-music] [--mock-tts | --tts-backend <gemini|gemini-api>] [--dry-run] [--json]',
     flags: {
       segments: 'string[]', out: 'string', 'chapters-out': 'string', title: 'string', cast: 'string', style: 'string',
-      model: 'string', 'pause-ms': 'string', 'mock-tts': 'boolean', 'tts-backend': 'string', 'dry-run': 'boolean', json: 'boolean',
+      model: 'string', 'pause-ms': 'string', music: 'boolean', 'no-music': 'boolean',
+      'mock-tts': 'boolean', 'tts-backend': 'string', 'dry-run': 'boolean', json: 'boolean',
     },
   },
   publish: {
@@ -135,21 +136,35 @@ async function render(config, flags) {
   }
   const model = flags.model ?? process.env.POD_TTS_MODEL ?? config.ttsModel;
   if (!/^[a-zA-Z0-9._-]+$/.test(model)) throw new Error('Invalid Gemini model ID.');
+  if (flags.music && flags['no-music']) throw new Error('Pass either --music or --no-music, not both.');
+  const musicConfig = !flags['no-music'] && config.music
+    ? {
+      intro: config.music.intro ? join(root, config.music.intro) : undefined,
+      sting: config.music.sting ? join(root, config.music.sting) : undefined,
+      outro: config.music.outro ? join(root, config.music.outro) : undefined,
+      introLeadSec: config.music.introLeadSec,
+      introTailSec: config.music.introTailSec,
+      outroLeadSec: config.music.outroLeadSec,
+      outroTailSec: config.music.outroTailSec,
+    }
+    : undefined;
   const chapters = await loadSegments(flags.segments, { cast: parseCast(flags.cast ?? config.cast), style: flags.style ?? config.style });
   const title = flags.title ?? config.title;
   const chaptersOut = flags['chapters-out'] ?? flags.out.replace(/\.mp3$/i, '.chapters.json');
   if (flags['dry-run']) {
     const plan = {
-      title, backend, model, pauseMs, audio: flags.out, chaptersFile: chaptersOut,
-      chapters: chapters.map(({ path, title, cast, style }) => ({ path, title, cast, style })),
+      title, backend, model, pauseMs, music: Boolean(musicConfig), audio: flags.out, chaptersFile: chaptersOut,
+      chapters: chapters.map(({ path, title, role, transition, cast, style }) => ({ path, title, role, transition, cast, style })),
     };
     printResult(flags, plan, `Would render ${chapters.length} chapters with ${backend} to ${flags.out}.\n` +
-      plan.chapters.map((chapter) => `  ${chapter.title} (${Object.keys(chapter.cast).join(', ')})`).join('\n'));
+      plan.chapters.map((chapter) => `  ${chapter.title ?? `[${chapter.role}]`} (${Object.keys(chapter.cast).join(', ')})`).join('\n'));
     return;
   }
   const apiKey = backend === 'mock' ? undefined : await geminiKey(config);
   if (backend === 'gemini' && !apiKey) throw new Error('Set GEMINI_API_KEY or store it in Keychain as gemini-api-key.');
-  const rendered = await renderEpisode(chapters, { title, backend, model, apiKey, pauseMs, out: flags.out, chaptersOut });
+  const rendered = await renderEpisode(chapters, {
+    title, backend, model, apiKey, pauseMs, music: musicConfig, forceMusic: Boolean(flags.music), out: flags.out, chaptersOut,
+  });
   printResult(flags, rendered,
     `Rendered ${rendered.audio} (${durationLabel(rendered.duration)}, ${rendered.size} bytes)\nChapters: ${rendered.chaptersFile}`);
 }

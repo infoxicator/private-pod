@@ -3,6 +3,8 @@ import { basename, join, resolve } from 'node:path';
 
 const numbered = /^(\d+)[-_](.+)\.txt$/i;
 const speakerName = /^[\p{L}\p{N}]+(?:[ .'-][\p{L}\p{N}]+)*$/u;
+const validRoles = new Set(['cold-open', 'hook', 'chapter', 'outro']);
+const validTransitions = new Set(['sting', 'pause', 'none']);
 
 export function parseCast(value) {
   const entries = value.split(',').map((assignment) => assignment.split('=').map((part) => part.trim()));
@@ -26,12 +28,20 @@ export function parseSegment(source, path, defaults) {
   for (; index < lines.length; index++) {
     const line = lines[index];
     if (!line.trim()) continue;
-    const directive = /^\s*#\s*(chapter|speakers|style)\s*:\s*(.*?)\s*$/i.exec(line);
+    const directive = /^\s*#\s*(chapter|speakers|style|role|transition)\s*:\s*(.*?)\s*$/i.exec(line);
     if (!directive) break;
     const [, name, value] = directive;
     const key = name.toLowerCase();
     if (!value || Object.hasOwn(directives, key)) throw new Error(`Invalid or duplicate # ${key} directive in ${filename}.`);
     directives[key] = value;
+  }
+  const role = (directives.role ?? 'chapter').toLowerCase();
+  if (!validRoles.has(role)) {
+    throw new Error(`Invalid # role "${directives.role}" in ${filename}. Use cold-open, hook, chapter, or outro.`);
+  }
+  const transition = directives.transition ? directives.transition.toLowerCase() : undefined;
+  if (transition && !validTransitions.has(transition)) {
+    throw new Error(`Invalid # transition "${directives.transition}" in ${filename}. Use sting, pause, or none.`);
   }
   const script = lines.slice(index).join('\n').trim();
   if (!script) throw new Error(`Chapter script is empty: ${filename}`);
@@ -55,8 +65,21 @@ export function parseSegment(source, path, defaults) {
     const [name, voice] = Object.entries(cast)[0];
     cast = { [name]: voice };
   }
-  const title = directives.chapter ?? match[2].replace(/[-_]+/g, ' ').replace(/^./u, (letter) => letter.toUpperCase());
-  return { path, number: Number(match[1]), title, cast, style: directives.style ?? defaults.style, script };
+  const explicitChapter = directives.chapter;
+  const hideChapter = explicitChapter?.toLowerCase() === 'none' || (!explicitChapter && (role === 'hook' || role === 'outro'));
+  const title = hideChapter
+    ? null
+    : explicitChapter ?? match[2].replace(/[-_]+/g, ' ').replace(/^./u, (letter) => letter.toUpperCase());
+  return {
+    path,
+    number: Number(match[1]),
+    title,
+    role,
+    transition,
+    cast,
+    style: directives.style ?? defaults.style,
+    script,
+  };
 }
 
 export async function loadSegments(paths, defaults) {

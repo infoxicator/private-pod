@@ -70,4 +70,12 @@ Run `pod init --deploy --base-url https://pod.infoxicator.com` and follow the up
 - `pod set-cover <image-path>` uploads a square 1400×1400 JPEG and refreshes the feed.
 - `pod init --rotate --deploy` replaces the Keychain and Worker tokens and rewrites feed URLs. Follow the new URL on every device. If deployment is interrupted after rotation, rerun `pod init --deploy` to finish with the token already in Keychain.
 
-The MP3 carries ID3v2.3 chapter frames. The feed also carries Podlove markers, Podcasting 2.0 chapter JSON, and Markdown-derived notes with timestamp links. See [the podcast skill](skills/podcast/SKILL.md) for episode creation and [briefing sources](briefings/README.md) for the three bot adapters.
+The MP3 carries ID3v2.3 chapter frames. The feed also carries Podlove markers, Podcasting 2.0 chapter JSON, and Markdown-derived notes with timestamp links.
+
+## Infoxicator Daily Show (Broadcast Format + Kody)
+
+- **Show Bible**: [shows/daily/format.md](shows/daily/format.md) — 6–8 minute *Hustle Daily*-style format with dry cold open, auto-ducked intro hook, Hits & Headlines, 5.6s rock bumper sting, Main Story banter, and end-aligned outro over `assets/music/{intro,sting,outro}.mp3`.
+- **Broadcast mixing**: Use `# role: cold-open | hook | chapter | outro` in numbered `.txt` files (or pass `--music`) to render 44.1 kHz stereo 160 kbps MP3s at −16 LUFS with automatic music ducking and transition stings. Pass `--no-music` for voice-only mono rendering.
+- **Editor skill**: [skills/podcast-editor/SKILL.md](skills/podcast-editor/SKILL.md) (symlinked into `~/.codex/skills/` and `~/.agents/skills/`) pulls daily drops from **Kody MCP** (`podcast/inbox/YYYY-MM-DD/<bot-id>`).
+- **3-bot instructions**: [shows/daily/bot-drop-instructions.md](shows/daily/bot-drop-instructions.md) — copy-paste instructions for Grok Bot, Muse, and ChatGPT Dot.
+- **On-demand episodes**: See [skills/podcast/SKILL.md](skills/podcast/SKILL.md) and [briefings/README.md](briefings/README.md).

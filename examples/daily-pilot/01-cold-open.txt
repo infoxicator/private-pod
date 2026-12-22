@@ -1,0 +1,4 @@
+# chapter: Intro
+# role: cold-open
+
+Mark [warm]: Hey, good morning everyone. It's Tuesday, December twenty-second. I'm Mark here with Claire, and this is the Infoxicator Daily Show.

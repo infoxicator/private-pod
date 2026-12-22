@@ -1,14 +1,23 @@
 {
-  "title": "Infoxicator Private Pod",
+  "title": "Infoxicator Daily Show",
   "author": "Ruben Casas",
-  "description": "Ruben Casas’s private podcast for software engineering, projects, and daily briefings.",
+  "description": "A daily dose of sharp, witty, and practical tech, AI, and engineering briefings curated from Ruben’s 3 bots.",
   "website": "https://infoxicator.com",
   "language": "en-gb",
   "baseUrl": "https://infoxicator-private-pod.mcp-events.workers.dev",
   "localBaseUrl": "http://127.0.0.1:8787",
   "bucket": "infoxicator-private-podcast",
-  "cast": "Sam=Charon,Marco=Puck",
-  "style": "Relaxed indie founders talking shop over coffee. Give the conversation the unhurried, practical feel of Rework, Mostly Technical and The Panel. Curious, conversational and understated. Leave room for natural reactions and use zero radio-DJ hype.",
+  "cast": "Mark=Puck,Claire=Sulafat",
+  "style": "Upbeat, smart, dry-witted daily tech and business morning podcast like The Hustle Daily Show. Conversational, crisp pacing, warm chemistry, genuine reactions and light laughs, zero cheesy radio-DJ hype.",
   "ttsModel": "gemini-3.8-flash-tts",
-  "keychainService": "com.infoxicator.private-pod"
+  "keychainService": "com.infoxicator.private-pod",
+  "music": {
+    "intro": "assets/music/intro.mp3",
+    "sting": "assets/music/sting.mp3",
+    "outro": "assets/music/outro.mp3",
+    "introLeadSec": 6.5,
+    "introTailSec": 3.5,
+    "outroLeadSec": 4.2,
+    "outroTailSec": 6.5
+  }
 }

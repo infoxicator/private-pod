@@ -1,0 +1,6 @@
+# chapter: none
+# role: outro
+
+Mark [warm]: All right, that's going to do it for us today. Thanks for tuning in to the Infoxicator Daily Show. Today's pilot was powered by Grok Bot, Muse, and ChatGPT Dot.
+Claire [warm]: Have a great one, Ruben.
+Mark: We will see you tomorrow.

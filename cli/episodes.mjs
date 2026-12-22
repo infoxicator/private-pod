@@ -31,6 +31,15 @@ function chapterData(value, duration) {
   return value.map(({ title, startTime }) => ({ title, startTime }));
 }
 
+function mediaSlugs(episode) {
+  return [episode.mediaSlug ?? episode.slug, ...(episode.retainedMediaSlugs ?? [])];
+}
+
+function revisionSlug(slug, mediaHash) {
+  // A fresh immutable object key avoids stale/corrupt audio and chapter caches.
+  return 'rev-' + createHash('sha256').update(JSON.stringify([slug, mediaHash])).digest('hex');
+}
+
 function decodeIndex(source) {
   if (source === null) return { episodes: [], pendingDeletes: [] };
   const { episodes, pendingDeletes } = JSON.parse(source);
@@ -38,14 +47,20 @@ function decodeIndex(source) {
     pendingDeletes.some((slug) => typeof slug !== 'string' || !slugFormat.test(slug)) ||
     episodes.some((episode) => !episode || !slugFormat.test(episode.slug) ||
       typeof episode.title !== 'string' || typeof episode.date !== 'string' ||
+      (episode.mediaSlug !== undefined && (typeof episode.mediaSlug !== 'string' || !slugFormat.test(episode.mediaSlug))) ||
+      (episode.retainedMediaSlugs !== undefined && (!Array.isArray(episode.retainedMediaSlugs) ||
+        episode.retainedMediaSlugs.some((slug) => typeof slug !== 'string' || !slugFormat.test(slug)))) ||
       !Number.isFinite(Date.parse(episode.date)) ||
       !Number.isSafeInteger(episode.size) || episode.size <= 0 ||
       !Number.isFinite(episode.duration) || episode.duration <= 0)) {
     throw new Error('Invalid episodes.json in the selected storage.');
   }
   for (const episode of episodes) chapterData(episode.chapters, episode.duration);
-  const active = new Set(episodes.map(({ slug }) => slug));
-  if (active.size !== episodes.length || pendingDeletes.some((slug) => active.has(slug))) {
+  const logical = new Set(episodes.map(({ slug }) => slug));
+  const media = episodes.flatMap(mediaSlugs);
+  const active = new Set(media);
+  if (logical.size !== episodes.length || active.size !== media.length ||
+      pendingDeletes.some((slug) => active.has(slug) || logical.has(slug))) {
     throw new Error('Conflicting slugs in episodes.json.');
   }
   return { episodes, pendingDeletes };
@@ -120,19 +135,38 @@ export function library(storage, cache) {
 
   return {
     load,
-    async publish(config, prefix, { audio, chapterJson, entry }) {
+    async publish(config, prefix, { audio, chapterJson, entry }, { replaceMedia = false } = {}) {
       const index = await load();
       if (index.pendingDeletes.length) await refresh(config, prefix, index);
       const existing = index.episodes.find(({ slug }) => slug === entry.slug);
-      if (existing?.mediaHash !== undefined && existing.mediaHash !== entry.mediaHash) {
+      const changed = Boolean(existing && existing.mediaHash !== entry.mediaHash);
+      if (changed && existing.mediaHash !== undefined && !replaceMedia) {
         throw new Error(`Slug "${entry.slug}" already has different media. Choose a new slug or delete the existing episode first.`);
       }
-      const keys = episodeKeys(entry.slug);
-      if (!existing || existing.mediaHash === undefined) {
+
+      const replacing = changed && replaceMedia;
+      const previousMediaSlug = existing?.mediaSlug ?? entry.slug;
+      const mediaSlug = replacing ? revisionSlug(entry.slug, entry.mediaHash) : previousMediaSlug;
+      const retained = new Set(existing?.retainedMediaSlugs ?? []);
+      if (replacing) retained.add(previousMediaSlug);
+      retained.delete(mediaSlug);
+      const otherMedia = new Set(index.episodes.filter(({ slug }) => slug !== entry.slug).flatMap(mediaSlugs));
+      if (otherMedia.has(mediaSlug)) throw new Error('Episode media key conflicts with another episode.');
+
+      const keys = episodeKeys(mediaSlug);
+      // Upload all new assets before the index/feed points at them. Existing
+      // enclosures stay available if an upload or feed refresh fails, and for
+      // clients still using the earlier feed. The logical slug/GUID never changes.
+      if (!existing || existing.mediaHash === undefined || replacing) {
         await storage.put(keys.audio, audio, 'audio/mpeg', true);
         if (entry.chapters.length) await storage.put(keys.chapters, chapterJson, 'application/json+chapters; charset=utf-8');
       }
-      const episode = { ...entry, date: entry.date ?? existing?.date ?? new Date().toISOString() };
+      const episode = {
+        ...entry,
+        ...(mediaSlug !== entry.slug ? { mediaSlug } : {}),
+        ...(retained.size ? { retainedMediaSlugs: [...retained] } : {}),
+        date: entry.date ?? existing?.date ?? new Date().toISOString(),
+      };
       index.episodes = [...index.episodes.filter(({ slug }) => slug !== entry.slug), episode];
       await save(index);
       await refresh(config, prefix, index);
@@ -140,10 +174,11 @@ export function library(storage, cache) {
     },
     async delete(config, prefix, slug) {
       const index = await load();
-      const removed = index.episodes.some((episode) => episode.slug === slug);
-      if (removed) {
+      const previous = index.episodes.find((episode) => episode.slug === slug);
+      const removed = Boolean(previous);
+      if (previous) {
         index.episodes = index.episodes.filter((episode) => episode.slug !== slug);
-        index.pendingDeletes.push(slug);
+        index.pendingDeletes.push(...mediaSlugs(previous));
         await save(index);
       }
       await refresh(config, prefix, index);

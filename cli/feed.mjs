@@ -42,7 +42,7 @@ export function generateFeed(config, episodes, prefix, now = new Date()) {
   const items = [...episodes].sort((a, b) =>
     new Date(b.date) - new Date(a.date) || a.slug.localeCompare(b.slug),
   ).map((episode) => {
-    const keys = episodeKeys(episode.slug);
+    const keys = episodeKeys(episode.mediaSlug ?? episode.slug);
     const audio = prefix + '/' + keys.audio;
     const markers = episode.chapters;
     const timestampList = markers.length ? '<h2>Chapters</h2><ul>' + markers.map(({ startTime, title }) =>

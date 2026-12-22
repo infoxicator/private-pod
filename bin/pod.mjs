@@ -320,7 +320,7 @@ async function main(args) {
           notes: notesPath,
           summary: screenplay.summary,
           slug,
-        }));
+        }), { replaceMedia: Boolean(flags.force || draftIsNewer) });
         if (!local) {
           await recordKodyEpisode({
             packageId,

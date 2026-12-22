@@ -1,0 +1,33 @@
+{
+  "name": "@rubencasas/podcast-inbox",
+  "version": "1.0.0",
+  "type": "module",
+  "description": "Private Kody inbox space and episode memory for the Infoxicator Daily Show. Grok Bot, Muse, and ChatGPT Dot drop daily briefings here; the podcast editor reads them and records aired episodes.",
+  "keywords": [
+    "podcast",
+    "briefings",
+    "inbox",
+    "infoxicator",
+    "agents",
+    "daily-show"
+  ],
+  "exports": {
+    ".": "./src/get-briefings.js",
+    "./submit-briefing": "./src/submit-briefing.js",
+    "./get-briefings": "./src/get-briefings.js",
+    "./record-episode": "./src/record-episode.js",
+    "./list-history": "./src/list-history.js"
+  },
+  "kody": {
+    "description": "Private Kody inbox space and episode memory for the Infoxicator Daily Show (Grok Bot, Muse, ChatGPT Dot).",
+    "tags": [
+      "podcast",
+      "briefings",
+      "inbox",
+      "infoxicator",
+      "agents",
+      "daily-show"
+    ],
+    "searchText": "Infoxicator Daily Show podcast briefings inbox submitBriefing getBriefings recordEpisode listHistory grok-bot muse chatgpt-dot"
+  }
+}

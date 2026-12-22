@@ -79,6 +79,10 @@ export async function cloudflareToken(config) {
   return process.env.CLOUDFLARE_API_TOKEN || await keychainValue(config, 'cloudflare-api-token');
 }
 
+export async function kodyToken(config) {
+  return process.env.KODY_API_TOKEN || await keychainValue(config, 'kody-api-token');
+}
+
 export async function locked(mode, action) {
   const lock = join(stateDir, `${mode}.lock`);
   await mkdir(stateDir, { recursive: true, mode: 0o700 });

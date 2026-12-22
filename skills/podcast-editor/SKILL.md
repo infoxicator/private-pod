@@ -8,10 +8,10 @@ description: Produce and publish a 6–8 minute episode of the Infoxicator Daily
 ## Step 1: Load the Show Bible & Collect Inputs from Kody
 1. Read `/Users/rubencasas/.t3/projects/private-pod/shows/daily/format.md` in full before writing a single word of dialogue.
 2. Determine the target date (`YYYY-MM-DD`, default today in `Europe/London`).
-3. Using the **Kody MCP** tools, fetch:
-   - Today's bot drops under `podcast/inbox/<YYYY-MM-DD>/` (`grok-bot`, `muse`, `chatgpt-dot`) — also search Kody memory for recent daily updates tagged for today if a bot used a slightly different key.
-   - Recent episode memory at `podcast/history/recent` (last 14 days of covered headlines and main stories) and `pod list --cached` so you never repeat a story.
-4. If one or two bots didn't post today, continue cleanly with the drops available and note only the contributing bots in the outro. If zero drops exist, stop and tell the user rather than inventing news.
+3. Pull today's bot drops and the last 14 days of aired episodes from Kody (`@rubencasas/podcast-inbox`):
+   - **Preferred (zero worker-days)**: run `pod inbox --date <YYYY-MM-DD> --json` (reads directly from `@rubencasas/podcast-inbox` durable storage using `kody-api-token` in macOS Keychain).
+   - **Or via Kody MCP**: call `kody:@rubencasas/podcast-inbox/get-briefings` with `{ date: '<YYYY-MM-DD>' }`.
+4. If one or two bots didn't post today, continue cleanly with the drops available and credit only the contributing bots in the outro. If zero drops exist, stop and tell the user rather than inventing news.
 
 ## Step 2: Editorial Triage (6–8 Minute Cut)
 - Merge overlapping stories across the 3 bots — never read bot logs one-by-one.

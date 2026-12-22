@@ -2,7 +2,8 @@
 import { join } from 'node:path';
 import { createHash } from 'node:crypto';
 import { parseArgs } from 'node:util';
-import { baseUrl, cloudflareToken, feedToken, geminiKey, initToken, locked, origin, readConfig, root, stateDir, writeConfig } from '../cli/config.mjs';
+import { baseUrl, cloudflareToken, feedToken, geminiKey, initToken, kodyToken, locked, origin, readConfig, root, stateDir, writeConfig } from '../cli/config.mjs';
+import { fetchKodyInbox, todayLondonDate } from '../cli/kody.mjs';
 import { library, prepareEpisode, requireSlug } from '../cli/episodes.mjs';
 import { durationLabel } from '../cli/feed.mjs';
 import { createStorage, persistence, provisionBucket, wrangler } from '../cli/r2.mjs';
@@ -48,6 +49,10 @@ const commands = {
   'feed-url': {
     usage: 'pod feed-url [--copy] [--print] [--local]',
     flags: { copy: 'boolean', print: 'boolean', local: 'boolean' },
+  },
+  inbox: {
+    usage: 'pod inbox [--date <YYYY-MM-DD>] [--json]',
+    flags: { date: 'string', json: 'boolean' },
   },
   dev: {
     usage: 'pod dev',
@@ -204,6 +209,22 @@ async function main(args) {
   const config = await readConfig();
   if (command === 'render') return render(config, flags);
   if (command === 'dev') return dev(config);
+  if (command === 'inbox') {
+    const token = await kodyToken(config);
+    if (!token) throw new Error('Set KODY_API_TOKEN or store it in Keychain as kody-api-token.');
+    const packageId = config.kody?.packageId;
+    if (!packageId) throw new Error('Set kody.packageId in pod.config.json.');
+    const date = flags.date ?? todayLondonDate();
+    const bundle = await fetchKodyInbox({ packageId, token, date });
+    const summary = bundle.briefings.length
+      ? `Kody inbox for ${bundle.date} (${bundle.briefings.length} bot drops):\n` +
+        bundle.briefings.map((b) =>
+          `  ${b.bot} [${b.status}] — ${b.headlines?.length ?? 0} headlines${b.deepDive ? `, deep dive: "${b.deepDive.topic}"` : ''}`,
+        ).join('\n')
+      : `No bot briefings in Kody inbox for ${bundle.date} yet.`;
+    printResult(flags, bundle, summary);
+    return;
+  }
   const local = Boolean(flags.local);
   if (command === 'feed-url') {
     const url = `${baseUrl(config, local)}/${await feedToken(config, local)}/feed.xml`;
@@ -249,8 +270,9 @@ async function main(args) {
 main(process.argv.slice(2)).catch((error) => {
   let message = error.message
     .replace(/[a-f0-9]{64}/gi, '[redacted]')
-    .replace(/\bcfat_[A-Za-z0-9_-]+/g, '[redacted]');
-  for (const secret of [process.env.GEMINI_API_KEY, process.env.PODCAST_TOKEN, process.env.CLOUDFLARE_API_TOKEN]) {
+    .replace(/\bcfat_[A-Za-z0-9_-]+/g, '[redacted]')
+    .replace(/\bkody_at_[A-Za-z0-9_-]+/g, '[redacted]');
+  for (const secret of [process.env.GEMINI_API_KEY, process.env.PODCAST_TOKEN, process.env.CLOUDFLARE_API_TOKEN, process.env.KODY_API_TOKEN]) {
     if (secret) message = message.replaceAll(secret, '[redacted]');
   }
   console.error(`pod: ${message}`);

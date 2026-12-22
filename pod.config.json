@@ -19,6 +19,10 @@
   },
   "ttsModel": "gemini-3.8-flash-tts",
   "keychainService": "com.infoxicator.private-pod",
+  "kody": {
+    "packageName": "@rubencasas/podcast-inbox",
+    "packageId": "47c77a11-154a-4a6b-9cfb-207477c8e7c3"
+  },
   "music": {
     "intro": "assets/music/intro.mp3",
     "sting": "assets/music/sting.mp3",

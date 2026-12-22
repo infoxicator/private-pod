@@ -8,14 +8,14 @@
 
 ## 1. Rotating Casts & Chemistry
 
-**Team UK is the default host duo**, with **Sophie** leading the show (cold open, hook, headlines anchor, main story framing, and sign-off) and **Oliver** as the dry-witted Southern British co-host. Rotate occasionally with **Team US** (`--cast us`) if you want a change of pace.
+**Team UK is the default host duo**, with **Sophie** leading the show (cold open, hook, headlines anchor, main story framing, and sign-off) and **Oliver** as the upbeat, lively Southern British co-host. Rotate occasionally with **Team US** (`--cast us`) if you want a change of pace.
 
 ### Team UK — Default (`--cast uk` / `Sophie=en-gb-commercial-9,Oliver=en-gb-podcaster-1`)
 - **Sophie (`en-gb-commercial-9`) — Lead Host & Anchor (Vale-inspired)**
   - Bright, warm, curious, expressive modern Southern British voice with sparkling energy, natural laughs, and crisp pacing.
   - Leads the cold open, hook, Hits & Headlines rundown, Main Story framing, and outro sign-off.
-- **Oliver (`en-gb-podcaster-1`) — Co-Host & Dry-Witted Reactor**
-  - Relaxed, intimate Southern English radio-host delivery (BBC Radio 4 meets *The Hustle Daily Show*) with understated dry humor, sharp pushback, and practical engineering instincts.
+- **Oliver (`en-gb-podcaster-1`) — Upbeat British Co-Host**
+  - Energetic, warm, witty Southern English radio-host delivery — lively, conversational, and quick with a smile (never flat or overly dry).
   - Riffs on 1–2 headlines and carries half of the Main Story debate.
 
 ### Team US — Rotating Alt (`--cast us` / `Claire=Sulafat,Mark=Achird`)
@@ -28,7 +28,7 @@
   - If a day’s deep dive benefits from a specialist angle, swap the co-host on `04-main-story.txt` using `# speakers: Sophie=en-gb-commercial-9,Victor=Algenib` or `# speakers: Sophie=en-gb-commercial-9,Elena=Kore`. Never exceed 2 speakers in a single `.txt` file.
 
 **Default `# style:` direction:**
-> Upbeat, smart, dry-witted daily tech and business morning podcast like The Hustle Daily Show. Conversational, crisp pacing, warm chemistry, genuine reactions and light laughs, zero cheesy radio-DJ hype. Pronounce infoxication and infoxicator smoothly like intoxication with an F sound instead of T.
+> Upbeat, lively, warm, witty daily tech and business morning podcast like The Hustle Daily Show. Bright conversational energy, crisp pacing, warm chemistry, genuine reactions and light laughs, zero flat deadpan and zero cheesy radio-DJ hype. Pronounce infoxication and infoxicator smoothly like intoxication with an F sound instead of T.
 
 *(Pronunciation note: `pod.config.json` automatically maps `Infoxicator` → `In-fox-i-cator` and `infoxication` → `in-fox-i-cation` at TTS time so scripts can keep normal spelling.)*
 
@@ -100,7 +100,7 @@ Sophie [curious]: Ever wonder what happens when three AI bots actually share not
 # speakers: Sophie=en-gb-commercial-9,Oliver=en-gb-podcaster-1
 
 Sophie: Right, let's kick off with some quick hits. First up, Cloudflare just pushed a major update to its developer CLI — and if you've ever lost half a morning to a stubborn Wrangler config, they're betting a typed workflow saves a lot of headaches.
-Oliver [dry]: Honestly, anything that stops me debugging a half-remembered JSON flag before my first brew gets my vote.
+Oliver [amused]: Honestly, anything that stops me debugging a half-remembered JSON flag before my first coffee gets my vote.
 Sophie [laughing]: Fair point. Moving on — OpenAI's latest coding benchmark numbers landed overnight, and the interesting bit isn't the top-line score. Latency on smaller reasoning tiers dropped by nearly forty percent.
 Oliver: That's the number that actually changes how you work. Nobody cares if a model is two percent cleverer when you're staring at a spinner for three minutes.
 Sophie: Totally. And finally, a fun one before our main story — someone built a weekend script that turns git commits into a three-minute morning radio show. Which, honestly, feels a little close to home.

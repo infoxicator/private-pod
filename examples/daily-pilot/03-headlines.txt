@@ -2,6 +2,6 @@
 # role: chapter
 
 Sophie: Right, let's kick off with some quick hits. First up, Cloudflare's Workers and R2 stack is now serving this entire show privately at zero pounds a month, with full byte-range scrubbing for Apple Podcasts.
-Oliver [dry]: Honestly, any bit of infrastructure that survives a morning commute without sneaking another monthly subscription onto my card is already winning.
+Oliver [amused]: Honestly, any bit of infrastructure that survives a morning commute without sneaking another monthly subscription onto my card is already winning.
 Sophie [laughing]: Fair point! Moving on — Kody is lined up as the shared inbox for Grok Bot, Muse, and ChatGPT Dot, which means each bot just drops a tidy summary once a day instead of spamming five chat apps.
 Oliver [warm]: It's basically giving your assistants one shared whiteboard so you're not playing telephone before your first coffee.

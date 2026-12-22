@@ -17,15 +17,15 @@ test('broadcast mix renders stereo 160k MP3 with intro bed, bumper sting, outro 
   await run('mkdir', ['-p', segDir]);
 
   await writeFile(join(segDir, '01-cold-open.txt'),
-    '# chapter: Intro\n# role: cold-open\n\nMark [warm]: Hey, good morning everyone. This is the Infoxicator Daily Show.\n');
+    '# chapter: Intro\n# role: cold-open\n\nSophie [warm]: Morning everyone. This is the Infoxicator Daily Show.\n');
   await writeFile(join(segDir, '02-hook.txt'),
-    '# chapter: none\n# role: hook\n\nMark [amused]: Today we dig into the big story plus the hits and headlines right after this.\n');
+    '# chapter: none\n# role: hook\n\nSophie [amused]: Today we dig into the big story plus the hits and headlines right after this.\n');
   await writeFile(join(segDir, '03-headlines.txt'),
-    '# chapter: Hits & Headlines\n# role: chapter\n\nMark: Headline one dropped overnight.\nClaire [dry]: Short and sharp.\n');
+    '# chapter: Hits & Headlines\n# role: chapter\n\nSophie: Headline one dropped overnight.\nOliver [dry]: Short and sharp.\n');
   await writeFile(join(segDir, '04-main-story.txt'),
-    '# chapter: The Main Story\n# role: chapter\n\nMark: Here is the main story.\nClaire [warm]: And here is why it matters.\n');
+    '# chapter: The Main Story\n# role: chapter\n\nSophie: Here is the main story.\nOliver [warm]: And here is why it matters.\n');
   await writeFile(join(segDir, '05-outro.txt'),
-    '# chapter: none\n# role: outro\n\nMark [warm]: That is it for today. We will see you tomorrow.\n');
+    '# chapter: none\n# role: outro\n\nSophie [warm]: That is it for today. We will see you tomorrow.\n');
 
   const stdout = (await run(process.execPath, [
     cli, 'render', '--segments', segDir, '--out', outMp3,

@@ -1,7 +1,7 @@
 # chapter: Hits & Headlines
 # role: chapter
 
-Mark: All right, let's start off with some quick hits. First up, Cloudflare's Workers and R2 stack is now serving this entire show privately at zero dollars a month, with full byte-range scrubbing for Apple Podcasts.
-Claire [dry]: Look, any infrastructure that survives a morning commute without making me pay another monthly subscription is already winning.
-Mark [amused]: Fair enough. Moving on — Kody is wired up as the shared inbox for Grok Bot, Muse, and ChatGPT Dot, which means each bot just drops a tidy summary once a day instead of spamming five chat apps.
-Claire [warm]: Honestly, it's like giving your assistants a single whiteboard so you don't have to play telephone before coffee.
+Sophie: Right, let's kick off with some quick hits. First up, Cloudflare's Workers and R2 stack is now serving this entire show privately at zero pounds a month, with full byte-range scrubbing for Apple Podcasts.
+Oliver [dry]: Honestly, any bit of infrastructure that survives a morning commute without sneaking another monthly subscription onto my card is already winning.
+Sophie [laughing]: Fair point! Moving on — Kody is lined up as the shared inbox for Grok Bot, Muse, and ChatGPT Dot, which means each bot just drops a tidy summary once a day instead of spamming five chat apps.
+Oliver [warm]: It's basically giving your assistants one proper whiteboard so you're not playing telephone before your first brew.

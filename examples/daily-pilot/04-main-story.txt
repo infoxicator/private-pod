@@ -1,8 +1,8 @@
 # chapter: Why Shared Memory Beats Bot Noise
 # role: chapter
 
-Mark: Okay, let's move on to today's main story. Most people using three different AI assistants hit the exact same wall — every bot is smart in its own sandbox, and none of them know what the other two did yesterday. Claire, why does adding an editor in the middle fix that?
-Claire: Because raw updates aren't a briefing. If three bots dump twenty bullet points on you at seven in the morning, you still have to do the hard part — deciding what actually matters and what's just noise.
-Mark [curious]: Right, so having one opinionated daily editor pull from Kody, deduplicate the overlap, and turn the best nuggets into a six-minute conversation changes the whole dynamic.
-Claire [laughing]: Plus you get stomp-clap guitar music and two hosts who actually push back on each other. That beats skimming logs every single time.
-Mark [dry]: Hard to argue with that.
+Sophie: Okay, onto today's main story. Most people running three different AI assistants hit the exact same wall — every bot is clever in its own sandbox, and none of them have a clue what the other two got up to yesterday. Oliver, why does putting a proper editor in the middle fix that?
+Oliver: Because raw updates aren't a briefing. If three bots chuck twenty bullet points at you at seven in the morning, you're still doing the hard graft — working out what actually matters and what's just noise.
+Sophie [warm]: Exactly! So having one opinionated daily editor pull from Kody, cut out the overlap, and turn the best bits into a six-minute chat changes the whole vibe.
+Oliver [amused]: Plus you get stomp-clap guitar music and two hosts who actually push back on each other. That beats skimming chat logs every single time.
+Sophie [laughing]: Hard to argue with that, honestly.

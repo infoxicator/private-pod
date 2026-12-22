@@ -8,26 +8,24 @@
 
 ## 1. Rotating Casts & Chemistry
 
-Rotate between two regular host duos (alternate days by checking the last episode in Kody `podcast/history/recent`, or pick one explicitly):
+**Team UK is the default host duo**, with **Sophie** leading the show (cold open, hook, headlines anchor, main story framing, and sign-off) and **Oliver** as the warm, dry-witted Manchester co-host. Rotate occasionally with **Team US** (`--cast us`) if you want a change of pace.
 
-### Team US (`--cast us` / `Mark=Achird,Claire=Sulafat`)
-- **Mark (`Achird`) — Anchor & Storyteller**
-  - Calm, conversational, slightly dry male host. Anchors the cold open, hook, headlines rundown, and outro.
-  - Brings structure, concrete numbers, and wry skepticism without sounding cynical or robotic.
-  - Moves segments along naturally (*"Moving on…"*, *"And finally…"*, *"So what are we actually looking at here?"*).
-- **Claire (`Sulafat`) — Co-Host & Sharp Reactor**
-  - Warm, quick-witted female co-host with easy laughs and relatable human/cultural analogies.
-  - Pushes back when tech hype gets ridiculous, translates abstract specs into real-world impact, and carries half of the Main Story banter.
+### Team UK — Default (`--cast uk` / `Sophie=en-gb-commercial-9,Oliver=en-gb-concierge-3`)
+- **Sophie (`en-gb-commercial-9`) — Lead Host & Anchor (Vale-inspired)**
+  - Bright, warm, curious, expressive modern Southern British voice with sparkling energy, natural laughs, and crisp pacing.
+  - Leads the cold open, hook, Hits & Headlines rundown, Main Story framing, and outro sign-off.
+- **Oliver (`en-gb-concierge-3`) — Co-Host & Dry-Witted Reactor**
+  - Warm, engaging Manchester voice with understated northern dry humor, sharp pushback, and practical engineering instincts.
+  - Riffs on 1–2 headlines and carries half of the Main Story debate.
 
-### Team UK (`--cast uk` / `Oliver=en-gb-podcaster-1,Sophie=en-gb-commercial-9`)
-- **Oliver (`en-gb-podcaster-1`) — Dry-Witted British Anchor**
-  - Intimate, relaxed Southern English radio-host delivery (BBC Radio 4 meets *The Hustle Daily Show*). Understated dry humor and crisp transitions.
-- **Sophie (`en-gb-commercial-9`) — Bright, Curious British Co-Host (Vale-inspired)**
-  - Warm, sparkling, expressive modern Southern British voice with effortless charm, natural laughs, and sharp curiosity.
-  - Uses natural British phrasing lightly (*"cracking"*, *"brilliant"*, *"fair point"*) without overdoing clichés.
+### Team US — Rotating Alt (`--cast us` / `Claire=Sulafat,Mark=Achird`)
+- **Claire (`Sulafat`) — Lead Host & Anchor**
+  - Warm, quick-witted American female lead who drives the show and keeps the pace snappy.
+- **Mark (`Achird`) — Co-Host & Storyteller**
+  - Calm, conversational, dry-humored male co-host who adds concrete numbers and skeptical pushback.
 
 - **Optional Guest Slot (per chapter only)**
-  - If a day’s deep dive benefits from a specialist angle, swap one speaker on `04-main-story.txt` using `# speakers: Mark=Achird,Victor=Algenib` (infra/security veteran) or `# speakers: Claire=Sulafat,Elena=Kore` (sharp systems architect). Never exceed 2 speakers in a single `.txt` file.
+  - If a day’s deep dive benefits from a specialist angle, swap the co-host on `04-main-story.txt` using `# speakers: Sophie=en-gb-commercial-9,Victor=Algenib` or `# speakers: Sophie=en-gb-commercial-9,Elena=Kore`. Never exceed 2 speakers in a single `.txt` file.
 
 **Default `# style:` direction:**
 > Upbeat, smart, dry-witted daily tech and business morning podcast like The Hustle Daily Show. Conversational, crisp pacing, warm chemistry, genuine reactions and light laughs, zero cheesy radio-DJ hype. Pronounce infoxication and infoxicator smoothly like intoxication with an F sound instead of T.
@@ -75,59 +73,59 @@ Rotate between two regular host duos (alternate days by checking the last episod
 
 ---
 
-## 5. Gold-Standard Dialogue Template
+## 5. Gold-Standard Dialogue Template (Team UK Default — Sophie Lead)
 
 ### `01-cold-open.txt`
 ```text
 # chapter: Intro
 # role: cold-open
-# speakers: Mark=Achird,Claire=Sulafat
+# speakers: Sophie=en-gb-commercial-9,Oliver=en-gb-concierge-3
 
-Mark [warm]: Hey, good morning everyone. It's Tuesday, December twenty-second. I'm Mark here with Claire, and this is the Infoxicator Daily Show.
+Sophie [warm]: Morning everyone! It's Tuesday, December twenty-second. I'm Sophie here with Oliver, and this is the Infoxicator Daily Show.
 ```
 
 ### `02-hook.txt`
 ```text
 # chapter: none
 # role: hook
-# speakers: Mark=Achird,Claire=Sulafat
+# speakers: Sophie=en-gb-commercial-9,Oliver=en-gb-concierge-3
 
-Mark [amused]: Ever wonder what happens when three AI assistants actually talk to each other overnight instead of burying you in unread notifications? Today we're digging into the biggest shift in personal agent workflows — plus the hits and headlines across AI, engineering, and your projects right after this.
+Sophie [curious]: Ever wonder what happens when three AI bots actually share notes overnight instead of waking you up at four in the morning? Today we're digging into the biggest shift in personal agent workflows — plus the hits and headlines across AI, engineering, and your projects right after this.
 ```
 
 ### `03-headlines.txt`
 ```text
 # chapter: Hits & Headlines
 # role: chapter
-# speakers: Mark=Achird,Claire=Sulafat
+# speakers: Sophie=en-gb-commercial-9,Oliver=en-gb-concierge-3
 
-Mark: All right, let's kick things off with some fast headlines. First up, Cloudflare just pushed a major update to its developer CLI — and if you've spent any time wrestling with Wrangler configs, they're betting a typed workflow will save a lot of headaches.
-Claire [dry]: Look, any tool that stops me from debugging a half-remembered JSON flag before my first coffee gets my vote.
-Mark [amused]: Fair point. Moving on — OpenAI's latest coding benchmark numbers dropped overnight, and the interesting part isn't the top-line score. It's that latency on smaller reasoning tiers fell by almost forty percent.
-Claire: That's the number that actually changes how people work. Nobody cares if a model is two percent smarter when you're staring at a spinner for three minutes.
-Mark: Totally. And finally, a fun one before our main story — someone built a weekend script that turns git commits into a three-minute morning radio show. Which, honestly, feels a little close to home.
-Claire [laughing]: Don't give away the secret sauce, Mark. Let's get into the big story.
+Sophie: Right, let's kick off with some quick hits. First up, Cloudflare just pushed a major update to its developer CLI — and if you've ever lost half a morning to a stubborn Wrangler config, they're betting a typed workflow saves a lot of headaches.
+Oliver [dry]: Honestly, anything that stops me debugging a half-remembered JSON flag before my first brew gets my vote.
+Sophie [laughing]: Fair point. Moving on — OpenAI's latest coding benchmark numbers landed overnight, and the interesting bit isn't the top-line score. Latency on smaller reasoning tiers dropped by nearly forty percent.
+Oliver: That's the number that actually changes how you work. Nobody cares if a model is two percent cleverer when you're staring at a spinner for three minutes.
+Sophie: Totally. And finally, a fun one before our main story — someone built a weekend script that turns git commits into a three-minute morning radio show. Which, honestly, feels a little close to home.
+Oliver [amused]: Careful, Sophie — don't give away the secret sauce. Let's get into the big story.
 ```
 
 ### `04-main-story.txt`
 ```text
 # chapter: Why Shared Agent Memory Changes Everything
 # role: chapter
-# speakers: Mark=Achird,Claire=Sulafat
+# speakers: Sophie=en-gb-commercial-9,Oliver=en-gb-concierge-3
 
-Mark: Okay, let's move on to today's main story. For the past year, everyone's been collecting specialized bots — one for research, one for code, one for daily triage. The catch is they all live in separate silos. Claire, what's actually changing here?
-Claire: The bottleneck was never intelligence, it was handoffs. When three bots each have half the picture, you become the human clipboard copying context between them all day.
-Mark [curious]: Right, so putting a shared memory layer in the middle flips the whole workflow. Each bot drops a structured summary when it finishes, and an editor pulls the thread together once a day.
-Claire [warm]: Exactly — and the subtle win is editorial judgment. Instead of thirty raw pings, you get one calm narrative that connects dots across all three tools.
+Sophie: Okay, onto today's main story. For the past year, everyone's been collecting specialist bots — one for research, one for code, one for daily triage. The catch is they all live in separate silos. Oliver, why does putting shared memory in the middle actually fix this?
+Oliver: Because the bottleneck was never intelligence, it was handoffs. When three bots each have half the picture, you end up as the human clipboard copying context between them all day.
+Sophie [warm]: Right — so when each bot drops a clean summary into Kody, one daily editor can pull the whole thread together overnight.
+Oliver [dry]: Exactly. Instead of thirty raw pings, you get one calm six-minute show that actually connects the dots.
 ```
 
 ### `05-outro.txt`
 ```text
 # chapter: none
 # role: outro
-# speakers: Mark=Achird,Claire=Sulafat
+# speakers: Sophie=en-gb-commercial-9,Oliver=en-gb-concierge-3
 
-Mark [warm]: All right, that's going to do it for us today. Thanks for tuning in to the Infoxicator Daily Show. Today's briefings came in from Grok Bot, Muse, and ChatGPT Dot.
-Claire [warm]: Have a great one out there, Ruben.
-Mark: We will see you tomorrow.
+Sophie [warm]: All right, that's going to do it for us today! Thanks so much for tuning in to the Infoxicator Daily Show. Today's briefings came in from Grok Bot, Muse, and ChatGPT Dot.
+Oliver [warm]: Have a brilliant one out there, Ruben.
+Sophie: We will see you tomorrow!
 ```

@@ -22,13 +22,13 @@ description: Produce and publish a 6–8 minute episode of the Infoxicator Daily
 - Ground every claim in the Kody drops or directly fetched source URLs. Never fabricate stats or quotes.
 
 ## Step 3: Draft the 5 Numbered Scripts & Show Notes
-Pick today's rotating host duo from `shows/daily/format.md` (alternate between **Team US** `Mark=Achird,Claire=Sulafat` and **Team UK** `Oliver=en-gb-podcaster-1,Sophie=en-gb-commercial-9` based on the last episode in `podcast/history/recent`, unless the user requests a specific duo). Pass `--cast us` or `--cast uk` to `pod render` (or put `# speakers:` in each file).
+Use **Team UK as the default host duo** (`--cast uk`: **Sophie** `en-gb-commercial-9` as lead host, **Oliver** `en-gb-concierge-3` as Manchester co-host), rotating to **Team US** (`--cast us`: **Claire** `Sulafat` as lead, **Mark** `Achird` as co-host) when rotating or requested. The female host leads the cold open, hook, headlines anchor, main story framing, and sign-off.
 
 Write into `/tmp/infoxicator-daily-<YYYY-MM-DD>/`:
-1. `01-cold-open.txt` — `# chapter: Intro`, `# role: cold-open` (15–22 words, dry greeting with day, date, Mark & Claire, "Infoxicator Daily Show").
-2. `02-hook.txt` — `# chapter: none`, `# role: hook` (50–65 words, wry tease of the main story ending with *"…plus the hits and headlines right after this."*).
-3. `03-headlines.txt` — `# chapter: Hits & Headlines`, `# role: chapter` (300–380 words, crisp Mark rundown + 1–2 witty Claire reactions).
-4. `04-main-story.txt` — `# chapter: <Short Story Title>`, `# role: chapter` (500–640 words, lively Mark & Claire banter with concrete facts and pushback).
+1. `01-cold-open.txt` — `# chapter: Intro`, `# role: cold-open` (15–22 words, dry greeting from Sophie/Claire with day, date, co-host, "Infoxicator Daily Show").
+2. `02-hook.txt` — `# chapter: none`, `# role: hook` (50–65 words, wry tease of the main story by the lead host ending with *"…plus the hits and headlines right after this."*).
+3. `03-headlines.txt` — `# chapter: Hits & Headlines`, `# role: chapter` (300–380 words, crisp lead rundown + 1–2 witty co-host reactions).
+4. `04-main-story.txt` — `# chapter: <Short Story Title>`, `# role: chapter` (500–640 words, lively two-way banter with concrete facts and pushback).
 5. `05-outro.txt` — `# chapter: none`, `# role: outro` (35–50 words, warm sign-off crediting today's contributing bots + *"We will see you tomorrow."*).
 6. `notes.md` — concise Markdown show notes with bullet takeaways and clean clickable source links (do *not* write timestamps; `pod publish` injects exact `MM:SS` links automatically).
 

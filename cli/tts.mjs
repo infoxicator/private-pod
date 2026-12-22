@@ -23,6 +23,7 @@ export function pcmToWav(pcm) {
 
 function parseTurns(script, speakers) {
   const speakerNames = new Set(speakers.map(([name]) => name));
+  const solo = speakers.length === 1;
   const turns = [];
   for (const rawLine of script.split('\n')) {
     const line = rawLine.trim();
@@ -32,8 +33,8 @@ function parseTurns(script, speakers) {
       const speaker = match[1].trim();
       const cue = match[2]?.trim();
       const body = match[3].trim();
-      const text = cue ? `[${cue}] ${body}` : body;
-      turns.push({ speaker, text });
+      const text = cue && !solo ? `[${cue}] ${body}` : body;
+      turns.push({ speaker, text, cue: solo ? cue : undefined });
     } else if (turns.length) {
       turns[turns.length - 1].text += ` ${line}`;
     } else {
@@ -80,10 +81,11 @@ export function geminiPayload(chapter, model = 'gemini-3.8-flash-tts', pronuncia
     };
   }
   const turns = parseTurns(rawScript, speakers);
-  const parts = turns.map(({ speaker, text }) => {
+  const parts = turns.map(({ speaker, text, cue }) => {
     const speechMetadata = {};
     if (speakers.length > 1) speechMetadata.speaker = speaker;
-    if (chapter.style) speechMetadata.style = chapter.style;
+    const mergedStyle = [chapter.style, cue ? `Delivery tone: ${cue}.` : ''].filter(Boolean).join(' ');
+    if (mergedStyle) speechMetadata.style = mergedStyle;
     return Object.keys(speechMetadata).length ? { text, speechMetadata } : { text };
   });
   return {

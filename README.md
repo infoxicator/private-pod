@@ -74,8 +74,11 @@ The MP3 carries ID3v2.3 chapter frames. The feed also carries Podlove markers, P
 
 ## Infoxicator Daily Show (Broadcast Format + Kody)
 
-- **Show Bible**: [shows/daily/format.md](shows/daily/format.md) — 6–8 minute *Hustle Daily*-style format with dry cold open, auto-ducked intro hook, Hits & Headlines, 5.6s rock bumper sting, Main Story banter, and end-aligned outro over `assets/music/{intro,sting,outro}.mp3`.
+- **Show Bible**: [shows/daily/format.md](shows/daily/format.md) — 5–6 minute *Hustle Daily*-style format (tuned for **2× playback speed**, leading with personal day-planning radar, tight 1.5-min deep dive, and structured **Links & Things to Check Out** show notes) over `assets/music/{intro,sting,outro}.mp3`.
 - **Broadcast mixing**: Use `# role: cold-open | hook | chapter | outro` in numbered `.txt` files (or pass `--music`) to render 44.1 kHz stereo 160 kbps MP3s at −16 LUFS with automatic music ducking and transition stings. Pass `--no-music` for voice-only mono rendering.
-- **Editor skill**: [skills/podcast-editor/SKILL.md](skills/podcast-editor/SKILL.md) (symlinked into `~/.codex/skills/` and `~/.agents/skills/`) pulls daily drops from **Kody MCP** (`podcast/inbox/YYYY-MM-DD/<bot-id>`).
-- **3-bot instructions**: [shows/daily/bot-drop-instructions.md](shows/daily/bot-drop-instructions.md) — copy-paste instructions for Grok Bot, Muse, and ChatGPT Dot.
-- **On-demand episodes**: See [skills/podcast/SKILL.md](skills/podcast/SKILL.md) and [briefings/README.md](briefings/README.md).
+- **Kody package & CLI**: `@rubencasas/podcast-inbox` ([kody-package/](kody-package/)) stores bot briefings, curated drafts (`submit-draft`), and episode history. Run `pod inbox` to inspect today's drops or `pod daily` to produce & publish completely standalone (uses ChatGPT Dot's draft if present, else `gemini-4-neon`).
+- **GitHub Actions cloud autopilot**: [.github/workflows/daily-podcast.yml](.github/workflows/daily-podcast.yml) runs `pod daily` automatically every morning at `06:45 UTC` and on manual `workflow_dispatch` (zero T3 Code or personal Mac needed).
+- **Prompts & skills**:
+  - Contributing bots (Grok Bot, Muse, ChatGPT Dot): [shows/daily/bot-drop-instructions.md](shows/daily/bot-drop-instructions.md)
+  - Chief Editor prompt for ChatGPT Dot: [shows/daily/chatgpt-dot-editor-prompt.md](shows/daily/chatgpt-dot-editor-prompt.md)
+  - Agent skills: [skills/podcast-editor/SKILL.md](skills/podcast-editor/SKILL.md) and [skills/podcast/SKILL.md](skills/podcast/SKILL.md)

@@ -36,7 +36,7 @@ Your AI Bots (or manual .txt scripts)
 | **Multi-Speaker TTS Model** | **Yes** (for real voices) | **`gemini-3.8-flash-tts`** (Google Gemini API) | Renders 1–2 speakers per chapter with distinct voices (`en-gb-commercial-9`, `en-ie-podcaster-1`, `Achird`, etc.). Use `--mock-tts` for free local tone tests. |
 | **Script Editor LLM** | **Optional** | **`gemini-4-neon`** (or any bot via `submit-draft`) | Only needed for `pod daily` if you aren't writing scripts manually or via your own ChatGPT / Claude / Codex bot. Override with `--editor-model` or `POD_EDITOR_MODEL`. |
 | **Broadcast Music (`assets/music/*.mp3`)** | **Included** | Original **Lyria 4** stomp-clap theme (`intro`, `sting`, `outro`) | Bundled and ready to use out of the box (pass `--no-music` for voice-only, or drop in your own MP3s). |
-| **Kody Inbox (`kody-package/`)** | **Optional** | `@rubencasas/podcast-inbox` | Only needed if you want multiple bots to drop daily briefings into a shared inbox. You can run `pod render` + `pod publish` completely without Kody. |
+| **Kody Inbox (`kody-package/`)** | **Optional** | `@rubencasas/podcast-inbox` | Shared inbox for multi-bot daily drops. Don't use Kody? See [alternatives below](#dont-use-kody-alternatives) (a private Git repo, Notion/Slack, or direct `pod render`). |
 | **GitHub Actions** | **Optional** | `.github/workflows/daily-podcast.yml` | Runs `pod daily` in the cloud every morning (`06:43` + `07:17 UTC` safety net) with cached static FFmpeg binaries. |
 
 ---
@@ -134,6 +134,18 @@ Subscribe in **Apple Podcasts**:
 4. Point your bots at [shows/daily/bot-drop-instructions.md](shows/daily/bot-drop-instructions.md) and your chief editor bot at [shows/daily/chatgpt-dot-editor-prompt.md](shows/daily/chatgpt-dot-editor-prompt.md).
 
 The workflow ([.github/workflows/daily-podcast.yml](.github/workflows/daily-podcast.yml)) caches static `ffmpeg` + `ffprobe` binaries via `actions/cache`, runs automatically at **06:43 UTC** + an idempotent **07:17 UTC** safety-net cron, and supports on-demand `workflow_dispatch`.
+
+### Don't Use Kody? Alternatives
+
+Kody is completely optional — `pod render` and `pod publish` only need numbered `.txt` segment files. If you don't use Kody, here are three easy drop-in alternatives for collecting daily briefings from your bots:
+
+1. **A Private Git Repository (simplest zero-service alternative):**
+   - Have each bot commit a small daily note (`inbox/YYYY-MM-DD/<bot>.md` or `.json`) via the GitHub API or git push.
+   - Trigger your GitHub Action on a morning cron (or `push` to `inbox/**`) to pass today's files to your LLM, write the numbered `.txt` segment scripts, and run `pod render --music` + `pod publish`.
+2. **Direct CLI / Coding Agent (zero inbox at all):**
+   - Ask Claude Code, Codex, or any local agent to gather your news/notes, write 4–6 numbered `.txt` files into a folder (following [shows/daily/format.md](shows/daily/format.md)), and run `pod render --segments <dir> --out out/ep.mp3 --music` followed by `pod publish`.
+3. **Custom Source Adapters (`briefings/sources.mjs`) or Any Shared Workspace:**
+   - Plug RSS feeds, Notion pages, Slack channels, GitHub Issues, or local files directly into [briefings/sources.mjs](briefings/sources.mjs) (see [briefings/README.md](briefings/README.md) for the adapter interface), or have your editor bot pull from whatever MCP/storage tool you already use.
 
 ---
 

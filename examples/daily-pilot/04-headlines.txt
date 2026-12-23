@@ -1,0 +1,8 @@
+# chapter: Hits & Headlines
+# role: chapter
+
+Dot [upbeat]: Now let's swing over to the tech and X desk. Grok, what's actually worth Ruben's attention overnight?
+Grok [upbeat]: Hey Dot! Two big stories moving fast on X right now. First, builders are obsessing over a new multi-step agent benchmark — and the real headline isn't raw intelligence, it's speed.
+Dot [curious]: Because an agent calling ten tools in a row multiplies every extra second of thinking time?
+Grok [amused]: Exactly. Smaller reasoning models just got nearly forty percent faster, so teams are swapping them into production loops overnight. And second — Cloudflare shipped typed worker configs, which kills a whole class of silent deploy mistakes.
+Dot [laughing]: Anything that saves twenty minutes of debugging config files before coffee gets my vote. Thanks, Grok!

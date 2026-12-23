@@ -9,20 +9,20 @@ const WORKFLOW_WEB_URL = 'https://github.com/infoxicator/private-pod/actions/wor
  * today's Infoxicator Daily Show episode immediately.
  * Call this from ChatGPT Dot (or any bot) right after calling `submitDraft` or `submitBriefing`.
  *
- * @param opts - Optional `{ date?: 'YYYY-MM-DD', cast?: 'uk' | 'us', force?: boolean, dryRun?: boolean, editorModel?: string }`. Unknown keys are rejected.
+ * @param opts - Optional `{ date?: 'YYYY-MM-DD', cast?: 'bots' | 'uk' | 'us', force?: boolean, dryRun?: boolean, editorModel?: string }`. Unknown keys are rejected.
  * @returns `{ ok: true, dispatched: true, date, cast, force, dryRun, workflowUrl }`.
  * @example
  * import triggerPublish from 'kody:@rubencasas/podcast-inbox/trigger-publish'
- * await triggerPublish({ date: '2026-12-23', cast: 'uk', force: true })
+ * await triggerPublish({ date: '2026-12-23', cast: 'bots', force: true })
  */
 export default async function triggerPublish(opts = {}) {
   assertPlainObject(opts, 'opts');
   assertAllowedKeys(opts, ['date', 'cast', 'force', 'dryRun', 'editorModel'], 'opts');
 
   const date = validateDate(opts.date);
-  const cast = opts.cast ?? 'uk';
-  if (!['uk', 'us'].includes(cast)) {
-    throw new Error('cast must be "uk" or "us".');
+  const cast = opts.cast ?? 'bots';
+  if (!['bots', 'uk', 'us'].includes(cast)) {
+    throw new Error('cast must be "bots", "uk", or "us".');
   }
   const force = Boolean(opts.force ?? false);
   const dryRun = Boolean(opts.dryRun ?? false);

@@ -11,11 +11,12 @@ on:
         required: false
         type: string
       cast:
-        description: 'Host cast preset (uk or us). Leave blank for default (uk).'
+        description: 'Host cast preset (bots, uk, or us). Leave blank for default 3-bot cast (bots).'
         required: false
         type: choice
-        default: uk
+        default: bots
         options:
+          - bots
           - uk
           - us
       editor_model:

@@ -47,19 +47,22 @@ export function parseSegment(source, path, defaults) {
   if (!script) throw new Error(`Chapter script is empty: ${filename}`);
 
   let cast = directives.speakers ? parseCast(directives.speakers) : defaults.cast;
+  const voicePool = directives.speakers ? cast : { ...(defaults.voiceBook ?? {}), ...cast };
   const spokenBy = new Set();
   for (const line of script.split('\n')) {
     const cue = /^\s*([^:[\]]+?)(?:\s*\[[^\]]+\])?\s*:\s+/.exec(line);
     if (!cue || !speakerName.test(cue[1].trim())) continue;
     const name = cue[1].trim();
-    if (Object.hasOwn(cast, name)) spokenBy.add(name);
+    if (Object.hasOwn(voicePool, name)) spokenBy.add(name);
     else if (cast && Object.keys(cast).length > 1) {
       throw new Error(`Uncast speaker "${name}" in ${filename}. Set # speakers: for this chapter.`);
     }
   }
-  if (spokenBy.size === 1) {
-    const [name] = spokenBy;
-    cast = { [name]: cast[name] };
+  if (spokenBy.size > 2) {
+    throw new Error(`Too many speakers (${[...spokenBy].join(', ')}) in ${filename}. Gemini TTS supports at most 2 speakers per segment file; split into separate segments.`);
+  }
+  if (spokenBy.size >= 1) {
+    cast = Object.fromEntries([...spokenBy].map((name) => [name, voicePool[name]]));
   }
   if (!spokenBy.size && Object.keys(cast).length > 1) {
     const [name, voice] = Object.entries(cast)[0];

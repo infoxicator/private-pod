@@ -43,7 +43,8 @@ const SCREENPLAY_SCHEMA = {
           filename: { type: 'STRING', description: 'Numbered filename like 01-cold-open.txt, 02-hook.txt, 03-your-day.txt, 04-headlines.txt, 05-deep-dive.txt, 06-outro.txt.' },
           role: { type: 'STRING', enum: ['cold-open', 'hook', 'chapter', 'outro'] },
           chapter: { type: 'STRING', description: 'Listener-facing chapter title, or "none" for hook and outro.' },
-          script: { type: 'STRING', description: 'Spoken dialogue lines formatted as "Speaker [cue]: text" with short 2x-friendly sentences and zero URLs/paths/flags.' },
+          speakers: { type: 'STRING', description: 'Optional explicit speaker override (max 2 speakers). Usually omitted because Dot, Muse, and Grok auto-resolve.' },
+          script: { type: 'STRING', description: 'Spoken dialogue lines formatted as "Speaker [cue]: text" (at most 2 speakers per segment!) with short 2x-friendly sentences and zero URLs/paths/flags.' },
         },
       },
     },
@@ -131,10 +132,21 @@ function collectFallbackLinks(briefings = []) {
   return links;
 }
 
-export async function generateDailyScreenplay({ bundle, cast, model, apiKey, fetcher = fetch }) {
+export async function generateDailyScreenplay({ bundle, cast, botVoices, model, apiKey, fetcher = fetch }) {
   const showBible = await readFile(join(root, 'shows', 'daily', 'format.md'), 'utf8');
   const speakerNames = Object.keys(cast);
   const [lead, cohost] = speakerNames;
+  const useThreeBotCast = Boolean(botVoices && Object.hasOwn(botVoices, 'Dot') && Object.hasOwn(botVoices, 'Muse') && Object.hasOwn(botVoices, 'Grok'));
+
+  const castDirection = useThreeBotCast
+    ? [
+      '- Use the 3-bot ensemble cast (strictly AT MOST 2 speakers inside any single segment file!):',
+      '  * Dot (Lead Anchor, bright modern British female): runs the whole show — solo on 01-cold-open.txt and 02-hook.txt, anchors every segment, and closes 06-outro.txt.',
+      '  * Muse (Local Seaford & Personal Radar Correspondent, warm upbeat British male): joins Dot in 03-your-day.txt for Seaford weather/wing-foil, local Seaford Notice Board, personal day-planning radar, and Muse\'s drops (and joins 05-deep-dive.txt if Muse pitched the deep dive).',
+      '  * Grok (Twitter/X & Tech/AI News Desk, sharp energetic American male): joins Dot in 04-headlines.txt for X/Twitter trends, AI/MCP/dev headlines, and wild cards, plus 05-deep-dive.txt for tech/AI deep dives.',
+      '- NEVER put all 3 speakers (Dot, Muse, and Grok) inside the same segment file — Gemini TTS allows at most 2 speakers per segment.',
+    ]
+    : [`- Today's host duo: Lead = ${lead}, Co-host = ${cohost ?? lead}. Use ONLY those exact speaker names.`];
 
   const prompt = [
     'You are the Executive Editor of the Infoxicator Daily Show for Ruben Casas.',
@@ -143,7 +155,7 @@ export async function generateDailyScreenplay({ bundle, cast, model, apiKey, fet
     '- Keep the Deep Dive tight (~220-270 words, ~1.5 minutes at 1x).',
     '- Write for crisp, effortless 2x playback speed (short 8-16 word sentences, clean period/em-dash beats, zero tangled clauses, upbeat warm chemistry, never [dry]).',
     '- Total spoken words across all segments: ~720-920 words (~5-6 minutes at 1x).',
-    `- Today's host duo: Lead = ${lead}, Co-host = ${cohost ?? lead}. Use ONLY those exact speaker names.`,
+    ...castDirection,
     '- Never read URLs, file paths, CLI flags, or commit hashes aloud in dialogue.',
     '- Populate the `links` array with every interesting tweet, thread, Seaford post, release, or article from the briefings so Ruben can tap them in show notes after listening.',
     '- Ground every fact strictly in the briefings below; never fabricate stats or news; never repeat stories from recentEpisodes.',
@@ -232,7 +244,11 @@ export async function renderDailyScreenplay({ screenplay, config, castSpec, apiK
       segmentFiles.push(filePath);
     }
 
-    const chapters = await loadSegments(segmentFiles, { cast: resolvedCast, style: config.style });
+    const chapters = await loadSegments(segmentFiles, {
+      cast: resolvedCast,
+      voiceBook: config.botVoices,
+      style: config.style,
+    });
     const outAudio = join(workDir, 'episode.mp3');
     const outChapters = join(workDir, 'episode.chapters.json');
     const rendered = await renderEpisode(chapters, {

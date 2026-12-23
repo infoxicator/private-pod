@@ -7,9 +7,15 @@
   "baseUrl": "https://infoxicator-private-pod.mcp-events.workers.dev",
   "localBaseUrl": "http://127.0.0.1:8787",
   "bucket": "infoxicator-private-podcast",
-  "cast": "Sophie=en-gb-commercial-9,Oliver=en-gb-podcaster-1",
+  "cast": "Dot=en-gb-commercial-9,Muse=en-gb-podcaster-1",
+  "botVoices": {
+    "Dot": "en-gb-commercial-9",
+    "Muse": "en-gb-podcaster-1",
+    "Grok": "Achird"
+  },
   "casts": {
-    "uk": "Sophie=en-gb-commercial-9,Oliver=en-gb-podcaster-1",
+    "bots": "Dot=en-gb-commercial-9,Muse=en-gb-podcaster-1",
+    "uk": "Dot=en-gb-commercial-9,Muse=en-gb-podcaster-1",
     "us": "Claire=Sulafat,Mark=Achird"
   },
   "style": "Upbeat, warm, lively daily morning briefing podcast like The Hustle Daily Show, optimized for clean comprehension at 2x playback speed. Use measured, unhurried 1x delivery with crisp consonant enunciation, clean pauses between ideas, short natural sentences, bright chemistry, and zero rushed run-ons or deadpan delivery. Pronounce infoxication and infoxicator smoothly like intoxication with an F sound instead of T.",

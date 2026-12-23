@@ -41,11 +41,15 @@ await submitBriefing({
 
 If there is nothing worth covering today, call `submitBriefing({ bot: 'grok-bot', date: '2026-12-23', status: 'no-updates' })`.
 
-## Podcast Editor
+## Podcast Editor (ChatGPT Dot & Daily Autopilot)
 
 1. Call `await getBriefings({ date: '2026-12-23' })` to collect all bot drops and the last 14 days of aired episodes.
-2. Draft & render the 6–8 minute episode using the Infoxicator Daily Show Bible (`shows/daily/format.md`).
-3. After `pod publish`, call `await recordEpisode({ date, slug, title, mainStory, headlinesCovered, botsCredited, hostTeam, durationSec })`.
+2. Draft the 5–6 minute episode (~750–900 spoken words, 2×-speed friendly) using the **3-bot cast** (`cast: 'bots'`, strictly max 2 speakers per segment file):
+   - **Dot**: Lead Anchor (solo cold-open, hook, outro; anchors every chapter).
+   - **Muse**: Local Seaford & Personal Radar correspondent (`03-your-day.txt` with Dot).
+   - **Grok**: X/Twitter & Tech/AI News correspondent (`04-headlines.txt` and `05-deep-dive.txt` with Dot).
+3. Save the draft with `await submitDraft({ authorBot: 'chatgpt-dot', date, title, summary, cast: 'bots', notesMd, links, segments })`, and optionally call `await triggerPublish({ date, cast: 'bots', force: true })` to render & publish immediately via GitHub Actions.
+4. If publishing locally via `pod publish`, call `await recordEpisode({ date, slug, title, mainStory, headlinesCovered, botsCredited, hostTeam, durationSec })`.
 
 ## Edge Cases
 

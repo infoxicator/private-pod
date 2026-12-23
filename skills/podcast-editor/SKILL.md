@@ -1,6 +1,6 @@
 ---
 name: podcast-editor
-description: Produce and publish a 6–8 minute episode of the Infoxicator Daily Show (The Hustle Daily Show style with broadcast theme music, ducked beds, and bumper stings) from daily bot updates in Kody MCP, or from supplied material. Use for daily briefings, `/podcast-editor`, or when asked to edit and publish today's show.
+description: Produce and publish a 5–6 minute episode of the Infoxicator Daily Show (3-bot cast: Dot, Muse, and Grok with broadcast theme music, ducked beds, and bumper stings) from daily bot updates in Kody MCP, or from supplied material. Use for daily briefings, `/podcast-editor`, or when asked to edit and publish today's show.
 ---
 
 # Infoxicator Daily Show — Podcast Editor
@@ -22,17 +22,21 @@ description: Produce and publish a 6–8 minute episode of the Infoxicator Daily
 - Cut routine maintenance noise, duplicate items, and already-covered stories unless there is a genuine update.
 - Ground every claim in the Kody drops or directly fetched source URLs. Never fabricate stats or quotes.
 
-## Step 3: Draft the 6 Numbered Scripts & Show Notes
-Use **Team UK as the default host duo** (`--cast uk`: **Sophie** `en-gb-commercial-9` as lead host, **Oliver** `en-gb-podcaster-1` as upbeat co-host), rotating to **Team US** (`--cast us`: **Claire** `Sulafat` as lead, **Mark** `Achird` as co-host) when rotating or requested. The female host leads the cold open, hook, headlines anchor, deep dive framing, and sign-off.
+## Step 3: Draft the 6 Numbered Scripts & Show Notes (3-Bot Ensemble Cast)
+Use the default **3-bot cast** (`--cast bots`, auto-resolved via `pod.config.json` `botVoices`):
+- **Dot** (`en-gb-commercial-9`) — Lead Anchor (bright modern British female): solo on `01-cold-open.txt` and `02-hook.txt`, anchors every chapter, closes `06-outro.txt`.
+- **Muse** (`en-gb-podcaster-1`) — Local Seaford & Personal Radar Correspondent (warm upbeat British male): pairs with Dot on `03-your-day.txt` (and `05-deep-dive.txt` if Muse pitched the main story).
+- **Grok** (`Achird`) — X/Twitter & Tech/AI News Desk (sharp energetic American male): pairs with Dot on `04-headlines.txt` and `05-deep-dive.txt`.
+- **Hard TTS rule:** Never put more than **2 speakers** inside a single `.txt` file.
 
 Write into `/tmp/infoxicator-daily-<YYYY-MM-DD>/`:
-1. `01-cold-open.txt` — `# chapter: Intro`, `# role: cold-open` (15–20 words, warm greeting from Sophie/Claire).
-2. `02-hook.txt` — `# chapter: none`, `# role: hook` (35–50 words, crisp tease of today's day-planning radar + deep dive).
-3. `03-your-day.txt` — `# chapter: Your Day & Radar`, `# role: chapter` (220–280 words, personal & actionable items to plan Ruben's day).
-4. `04-headlines.txt` — `# chapter: Hits & Headlines`, `# role: chapter` (200–260 words, 2–3 sharp tech/AI hits + optional fun wild card).
-5. `05-deep-dive.txt` — `# chapter: <Short Story Title>`, `# role: chapter` (220–270 words, tight punchy deep dive).
-6. `06-outro.txt` — `# chapter: none`, `# role: outro` (30–40 words, warm sign-off crediting today's contributing bots + *"We will see you tomorrow."*).
-7. `notes.md` — concise Markdown show notes with bullet takeaways and clean clickable source links (do *not* write timestamps; `pod publish` injects exact `MM:SS` links automatically).
+1. `01-cold-open.txt` — `# chapter: Intro`, `# role: cold-open` (Dot solo, 15–20 words).
+2. `02-hook.txt` — `# chapter: none`, `# role: hook` (Dot solo, 35–50 words, crisp tease mentioning Muse & Grok).
+3. `03-your-day.txt` — `# chapter: Your Day & Radar`, `# role: chapter` (Dot + Muse, 220–280 words, personal & Seaford day-planning radar).
+4. `04-headlines.txt` — `# chapter: Hits & Headlines`, `# role: chapter` (Dot + Grok, 200–260 words, 2–3 sharp X/Twitter & AI/MCP hits + optional fun wild card).
+5. `05-deep-dive.txt` — `# chapter: <Short Story Title>`, `# role: chapter` (Dot + Grok or Dot + Muse, 220–270 words, tight punchy deep dive).
+6. `06-outro.txt` — `# chapter: none`, `# role: outro` (Dot solo or Dot + 1 bot, 30–40 words, warm sign-off pointing to links in show notes + *"We will see you tomorrow."*).
+7. `notes.md` — concise Markdown show notes with bullet takeaways and a `## Links & Things to Check Out` section with clean clickable source links (do *not* write timestamps; `pod publish` injects exact `MM:SS` links automatically).
 
 ### Pre-Render Quality Gate (2× Playback Ready)
 Check all files before calling `pod render`:
@@ -55,8 +59,8 @@ pod render \
 
 Verify the returned JSON:
 - `broadcastMix: true`
-- `duration` is in the 6–8 minute target range (360–510s; acceptable if light news day is slightly shorter)
-- `chapters` has clean entries (`Intro`, `Hits & Headlines`, `<Main Story Title>`).
+- `duration` is in the 5–6 minute target range (290–390s; acceptable if light news day is slightly shorter)
+- `chapters` has clean entries (`Intro`, `Your Day & Radar`, `Hits & Headlines`, `<Deep Dive Title>`).
 
 ## Step 5: Publish & Update Kody History
 Publish with a date-specific slug (so retries update cleanly instead of duplicating):

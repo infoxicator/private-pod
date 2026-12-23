@@ -17,15 +17,15 @@ test('broadcast mix renders stereo 160k MP3 with intro bed, bumper sting, outro 
   await run('mkdir', ['-p', segDir]);
 
   await writeFile(join(segDir, '01-cold-open.txt'),
-    '# chapter: Intro\n# role: cold-open\n\nSophie [warm]: Morning everyone. This is the Infoxicator Daily Show.\n');
+    '# chapter: Intro\n# role: cold-open\n\nDot [warm]: Morning Ruben. This is the Infoxicator Daily Show.\n');
   await writeFile(join(segDir, '02-hook.txt'),
-    '# chapter: none\n# role: hook\n\nSophie [amused]: Today we dig into the big story plus the hits and headlines right after this.\n');
-  await writeFile(join(segDir, '03-headlines.txt'),
-    '# chapter: Hits & Headlines\n# role: chapter\n\nSophie: Headline one dropped overnight.\nOliver [dry]: Short and sharp.\n');
-  await writeFile(join(segDir, '04-main-story.txt'),
-    '# chapter: The Main Story\n# role: chapter\n\nSophie: Here is the main story.\nOliver [warm]: And here is why it matters.\n');
+    '# chapter: none\n# role: hook\n\nDot [amused]: Muse has your Seaford radar and Grok has the tech desk right after this.\n');
+  await writeFile(join(segDir, '03-your-day.txt'),
+    '# chapter: Your Day & Radar\n# role: chapter\n\nDot: Muse, how is Seaford looking?\nMuse [warm]: Crisp winter sun and clean wind.\n');
+  await writeFile(join(segDir, '04-headlines.txt'),
+    '# chapter: Hits & Headlines\n# role: chapter\n\nDot: Grok, what moved on X overnight?\nGrok [upbeat]: Agent evals just dropped fast.\n');
   await writeFile(join(segDir, '05-outro.txt'),
-    '# chapter: none\n# role: outro\n\nSophie [warm]: That is it for today. We will see you tomorrow.\n');
+    '# chapter: none\n# role: outro\n\nDot [warm]: That is it for today. We will see you tomorrow.\n');
 
   const stdout = (await run(process.execPath, [
     cli, 'render', '--segments', segDir, '--out', outMp3,
@@ -34,7 +34,7 @@ test('broadcast mix renders stereo 160k MP3 with intro bed, bumper sting, outro 
 
   const result = JSON.parse(stdout);
   assert.equal(result.broadcastMix, true);
-  assert.deepEqual(result.chapters.map((c) => c.title), ['Intro', 'Hits & Headlines', 'The Main Story']);
+  assert.deepEqual(result.chapters.map((c) => c.title), ['Intro', 'Your Day & Radar', 'Hits & Headlines']);
   assert.equal(result.chapters[0].startTime, 0);
   // Cold open + 6.5s intro lead + hook + 3.5s tail => Headlines starts well after 10s
   assert.ok(result.chapters[1].startTime > 10);
@@ -48,7 +48,7 @@ test('broadcast mix renders stereo 160k MP3 with intro bed, bumper sting, outro 
   assert.equal(probe.streams[0].channels, 2);
   assert.equal(probe.streams[0].sample_rate, '44100');
   assert.equal(probe.streams[0].bit_rate, '160000');
-  assert.deepEqual(probe.chapters.map((c) => c.tags.title), ['Intro', 'Hits & Headlines', 'The Main Story']);
+  assert.deepEqual(probe.chapters.map((c) => c.tags.title), ['Intro', 'Your Day & Radar', 'Hits & Headlines']);
 
   const { stderr } = await run('ffmpeg', [
     '-hide_banner', '-nostats', '-i', outMp3,

@@ -1,4 +1,4 @@
 # chapter: none
 # role: hook
 
-Sophie [curious]: Ever wonder what happens when three AI bots actually share notes overnight instead of waking you up at four in the morning? Today we're digging into the new private daily briefing stack — plus the hits and headlines across your projects right after this.
+Dot [upbeat]: Coming up — Muse checks in with your Seaford morning radar and local alerts. Then Grok jumps on from the X and tech desk with what's moving in AI overnight. All right after this.

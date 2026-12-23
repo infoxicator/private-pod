@@ -24,6 +24,24 @@ test('segment parser strips top directives and recognizes guest and solo chapter
   assert.throws(() => parseSegment('Elena: Hi.', '03-guest.txt', defaults), /Uncast speaker/);
   assert.throws(() => parseSegment('# chapter: A\n# chapter: B\nHello.', '01-duplicate.txt', defaults), /duplicate/);
   assert.throws(() => parseCast('Sam=Charon,Marco=Puck,Elena=Kore'), /one or two/);
+  const botDefaults = {
+    cast: parseCast('Dot=en-gb-commercial-9,Muse=en-gb-podcaster-1'),
+    voiceBook: { Dot: 'en-gb-commercial-9', Muse: 'en-gb-podcaster-1', Grok: 'Achird' },
+    style: 'Upbeat',
+  };
+  assert.deepEqual(parseSegment('Dot [warm]: Morning!', '01-cold-open.txt', botDefaults).cast, { Dot: 'en-gb-commercial-9' });
+  assert.deepEqual(
+    parseSegment('Dot: Over to you, Muse.\nMuse: Crisp morning in Seaford.', '03-your-day.txt', botDefaults).cast,
+    { Dot: 'en-gb-commercial-9', Muse: 'en-gb-podcaster-1' },
+  );
+  assert.deepEqual(
+    parseSegment('Dot: What is moving on X, Grok?\nGrok: Agent evals just blew up.', '04-headlines.txt', botDefaults).cast,
+    { Dot: 'en-gb-commercial-9', Grok: 'Achird' },
+  );
+  assert.throws(
+    () => parseSegment('Dot: Hi.\nMuse: Hey.\nGrok: Yo.', '05-crowded.txt', botDefaults),
+    /Too many speakers/,
+  );
   const directory = join(root, 'examples', 'sample-episode');
   const ordered = await loadSegments([join(directory, '02-architecture.txt'), join(directory, '01-intro.txt')], defaults);
   assert.deepEqual(ordered.map(({ number }) => number), [1, 2]);

@@ -6,60 +6,60 @@
 
 ---
 
-## 1. Rotating Casts & Chemistry
+## 1. The 3-Bot Ensemble Cast & Personalities
 
-**Team UK is the default host duo**, with **Sophie** leading the show (cold open, hook, headlines anchor, main story framing, and sign-off) and **Oliver** as the upbeat, lively Southern British co-host. Rotate occasionally with **Team US** (`--cast us`) if you want a change of pace.
+Each of Ruben's three bots has its own distinct voice, beat, and on-air chemistry. `pod render` automatically resolves `Dot`, `Muse`, and `Grok` from `pod.config.json` (`botVoices`) per chapter.
 
-### Team UK — Default (`--cast uk` / `Sophie=en-gb-commercial-9,Oliver=en-gb-podcaster-1`)
-- **Sophie (`en-gb-commercial-9`) — Lead Host & Anchor (Vale-inspired)**
-  - Bright, warm, curious, expressive modern Southern British voice with sparkling energy, natural laughs, and crisp pacing.
-  - Leads the cold open, hook, Hits & Headlines rundown, Main Story framing, and outro sign-off.
-- **Oliver (`en-gb-podcaster-1`) — Upbeat British Co-Host**
-  - Energetic, warm, witty Southern English radio-host delivery — lively, conversational, and quick with a smile (never flat or overly dry).
-  - Riffs on 1–2 headlines and carries half of the Main Story debate.
+### Default Cast — The 3-Bot Desk (`--cast bots`)
+- **Dot (`en-gb-commercial-9`) — Lead Anchor & Showrunner *(ChatGPT Dot)***
+  - **Voice:** Bright, warm, curious, modern Southern British female (Vale-inspired) with crisp diction and natural energy.
+  - **Role:** Runs the entire show. Anchors the cold open and hook solo, welcomes Muse for Ruben's local/personal radar, hands off to Grok for the X/Twitter & AI tech desk, frames the deep dive, and delivers the outro sign-off.
+- **Muse (`en-gb-podcaster-1`) — Local Seaford & Personal Radar Correspondent *(Muse)***
+  - **Voice:** Warm, upbeat, friendly Southern British male — approachable, neighbourly, practical, and quick with a smile.
+  - **Role:** Joins Dot in **Your Day & Radar** (`03-your-day.txt`) to cover Seaford weather, wind/wing-foil conditions, Seaford Notice Board & local community alerts, calendar/deadlines, reminders, and Muse's personal drops. Also steps into the Deep Dive when Muse pitches the day's main story.
+- **Grok (`Achird`) — X / Twitter & Tech/AI News Correspondent *(Grok Bot)***
+  - **Voice:** Crisp, sharp, energetic American male — Silicon Valley / X real-time tech correspondent energy with instant vocal contrast against Dot and Muse even at 2× speed.
+  - **Role:** Joins Dot in **Hits & Headlines** (`04-headlines.txt`) and **Deep Dive** (`05-deep-dive.txt`) to break down what is moving on X/Twitter, AI models, MCP, developer tooling, benchmarks, and wild-card tech threads.
 
-### Team US — Rotating Alt (`--cast us` / `Claire=Sulafat,Mark=Achird`)
-- **Claire (`Sulafat`) — Lead Host & Anchor**
-  - Warm, quick-witted American female lead who drives the show and keeps the pace snappy.
-- **Mark (`Achird`) — Co-Host & Storyteller**
-  - Calm, conversational, dry-humored male co-host who adds concrete numbers and skeptical pushback.
+> **Hard TTS Rule (Max 2 Speakers Per File):** Gemini 3.8 Flash TTS supports at most **2 speakers per `.txt` segment file**. Dot anchors every segment and pairs with **either** Muse **or** Grok inside each chapter — never put all 3 speakers in the same file.
 
-- **Optional Guest Slot (per chapter only)**
-  - If a day’s deep dive benefits from a specialist angle, swap the co-host on `04-main-story.txt` using `# speakers: Sophie=en-gb-commercial-9,Victor=Algenib` or `# speakers: Sophie=en-gb-commercial-9,Elena=Kore`. Never exceed 2 speakers in a single `.txt` file.
+### Rotating Alt Cast — Team US (`--cast us` / `Claire=Sulafat,Mark=Achird`)
+- **Claire (`Sulafat`)** — Warm, quick-witted American female lead.
+- **Mark (`Achird`)** — Conversational American male co-host.
 
 **Default `# style:` direction (2×-speed optimized):**
 > Upbeat, warm, lively daily morning briefing podcast like The Hustle Daily Show, optimized for clean comprehension at 2x playback speed. Use measured, unhurried 1x delivery with crisp consonant enunciation, clean pauses between ideas, short natural sentences, bright chemistry, and zero rushed run-ons or deadpan delivery. Pronounce infoxication and infoxicator smoothly like intoxication with an F sound instead of T.
 
-*(Pronunciation note: `pod.config.json` automatically maps `Infoxicator` → `In-fox-i-cator` and `infoxication` → `in-fox-i-cation` at TTS time so scripts can keep normal spelling.)*
+*(Pronunciation note: `pod.config.json` automatically maps `Infoxicator` → `In-fox-i-cator` and `infoxication` → `in-fox-i-cation` at TTS time so scripts keep normal spelling.)*
 
 ---
 
-## 2. Exact Episode Blueprint (6 Numbered Files — Personal-First, 2× Friendly)
+## 2. Exact Episode Blueprint (6 Numbered Files — 3-Bot Desk, Personal-First)
 
 `pod render` automatically mixes the broadcast theme music (`assets/music/intro.mp3`, `sting.mp3`, `outro.mp3`) around these exact `# role:` directives:
 
-| File | `# role:` | `# chapter:` | Target words | Audio behavior |
-|---|---|---|---:|---|
-| `01-cold-open.txt` | `cold-open` | `Intro` | 15–20 words (~6s) | Dry voice, no music yet |
-| `02-hook.txt` | `hook` | `none` *(folds into Intro)* | 35–50 words (~16s) | 5.0s full stomp-clap intro → music ducks under hook → 2.5s resolve |
-| `03-your-day.txt` | `chapter` | `Your Day & Radar` | 220–280 words (~1.6 min) | **Lead with Ruben's personal day-planning items**: calendar/deadlines, Seaford weather & wing-foil conditions, pending reminders/tasks, open PRs/CFPs, Seaford local updates, anything to watch out for today. |
-| `04-headlines.txt` | `chapter` | `Hits & Headlines` | 200–260 words (~1.5 min) | 2–3 tight tech/AI/MCP hits relevant to Ruben + optional 15s fun wild card. |
-| `05-deep-dive.txt` | `chapter` | `<Short Punchy Story Title>` | 220–270 words (~1.6 min) | **Tight, punchy deep dive** (half the old length!): 1 clear tension, 2 concrete facts, 1 sharp takeaway for Ruben. |
-| `06-outro.txt` | `outro` | `none` *(folds into Deep Dive)* | 30–40 words (~12s) | 3.5s music enter → ducks under sign-off → swells into final rock chord |
+| File | `# role:` | `# chapter:` | Cast (Max 2) | Target words | Audio & editorial behavior |
+|---|---|---|---|---:|---|
+| `01-cold-open.txt` | `cold-open` | `Intro` | **Dot** (solo) | 15–20 words (~6s) | Dry voice, no music yet. Dot welcomes Ruben with the day/date and show name. |
+| `02-hook.txt` | `hook` | `none` *(folds into Intro)* | **Dot** (solo) | 35–50 words (~16s) | 5.0s full stomp-clap intro → music ducks under Dot's tease → 2.5s resolve. |
+| `03-your-day.txt` | `chapter` | `Your Day & Radar` | **Dot + Muse** | 220–280 words (~1.6 min) | **Personal day-planning first**: schedule/deadlines, Seaford weather & wing-foil conditions, Seaford Notice Board, pending tasks, and Muse's local radar. |
+| `04-headlines.txt` | `chapter` | `Hits & Headlines` | **Dot + Grok** | 200–260 words (~1.5 min) | 5.9s bumper sting → Dot brings in Grok for 2–3 tight X/Twitter, AI, and MCP hits + optional 15s wild card. |
+| `05-deep-dive.txt` | `chapter` | `<Short Punchy Story Title>` | **Dot + Grok** *(or Dot + Muse)* | 220–270 words (~1.6 min) | **Tight, punchy deep dive**: 1 clear tension, 2 concrete facts, 1 sharp takeaway for Ruben. |
+| `06-outro.txt` | `outro` | `none` *(folds into Deep Dive)* | **Dot** *(solo, or Dot + 1 bot)* | 30–40 words (~12s) | 3.5s music enter → ducks under sign-off → swells into final rock chord. |
 
-**Chapter list in Apple Podcasts:** 4 crisp chapters (`Intro`, `Your Day & Radar`, `Hits & Headlines`, `<Deep Dive Title>`). *(If there are no personal/local items on a quiet day, fold `03` and `04` cleanly rather than padding.)*
+**Chapter list in Apple Podcasts:** 4 crisp chapters (`Intro`, `Your Day & Radar`, `Hits & Headlines`, `<Deep Dive Title>`). *(If there are no personal/local items on a quiet day, fold `03` cleanly rather than padding.)*
 
 ---
 
 ## 3. Editorial Selection Rules (From the 3 Bots’ Kody Drops)
 
-1. **Personal & actionable comes FIRST.** Anything that helps Ruben plan his day — schedule, weather/wind/wing-foil, Seaford local alerts, conference/CFP deadlines, pending agent tasks, expiring perks/limits, or things to decide today — goes right up front in **Your Day & Radar**.
-2. **Synthesize, never read bot logs sequentially.** Merge overlapping items from all 3 bots into one cohesive narrative.
+1. **Personal & actionable comes FIRST.** Anything that helps Ruben plan his day — schedule, weather/wind/wing-foil, Seaford local alerts, conference/CFP deadlines, pending agent tasks, expiring perks/limits, or things to decide today — goes right up front in **Your Day & Radar** with **Dot + Muse**.
+2. **Let each bot own their beat naturally.** Dot steers the show and connects the dots; Muse brings Seaford & personal-radar warmth; Grok brings sharp X/Twitter signal and AI/tech skepticism. Still synthesize overlapping facts cleanly rather than reading raw logs.
 3. **Keep the Deep Dive tight (~220–270 words).** Cut filler and repetition ruthlessly. One crisp setup, one surprising counter-fact or tension, one practical takeaway, then out.
 4. **Noise filter:** Drop routine version bumps, minor chores, duplicate links, and vague notes without substance.
 5. **Dedupe against history:** Check the last 14 days in Kody (`@rubencasas/podcast-inbox`). Never re-cover a story unless there is a genuine update.
 6. **Ground every fact:** Only cite numbers, dates, forecasts, and quotes present in the Kody drops (or verified directly from linked sources). If a bot drop is missing, skip it silently.
-7. **Credit contributing bots briefly in the outro.**
+7. **Rich clickable show notes:** Include every interesting tweet, thread, Seaford post, release, or tool in the `links` array so Ruben can tap them after listening. Never read URLs aloud.
 
 ---
 
@@ -77,59 +77,63 @@ Ruben usually listens at **2× speed**. Write specifically so 2× sounds snappy,
 
 ---
 
-## 5. Gold-Standard Dialogue Template (Team UK Default — Sophie Lead)
+## 5. Gold-Standard Dialogue Template (3-Bot Ensemble Cast)
 
 ### `01-cold-open.txt`
 ```text
 # chapter: Intro
 # role: cold-open
-# speakers: Sophie=en-gb-commercial-9,Oliver=en-gb-podcaster-1
 
-Sophie [warm]: Morning everyone! It's Tuesday, December twenty-second. I'm Sophie here with Oliver, and this is the Infoxicator Daily Show.
+Dot [warm]: Morning Ruben! It's Wednesday, December twenty-third. I'm Dot, and this is the Infoxicator Daily Show.
 ```
 
 ### `02-hook.txt`
 ```text
 # chapter: none
 # role: hook
-# speakers: Sophie=en-gb-commercial-9,Oliver=en-gb-podcaster-1
 
-Sophie [curious]: Ever wonder what happens when three AI bots actually share notes overnight instead of waking you up at four in the morning? Today we're digging into the biggest shift in personal agent workflows — plus the hits and headlines across AI, engineering, and your projects right after this.
+Dot [upbeat]: Coming up — Muse has your Seaford morning forecast and local radar. Then Grok jumps in from the tech desk with what's blowing up on X, plus why new agent evals are rattling AI teams. All right after this.
 ```
 
-### `03-headlines.txt`
+### `03-your-day.txt`
+```text
+# chapter: Your Day & Radar
+# role: chapter
+
+Dot [warm]: Let's start right at home so you can plan your day. Muse, what's looking good around Seaford this morning?
+Muse [upbeat]: Morning Dot, morning Ruben! We've got crisp winter sunshine and a steady southerly breeze picking up around lunchtime.
+Dot [curious]: Worth checking the seafront for a quick wing-foil window?
+Muse [warm]: Definitely keep an eye on the tide around two o'clock — gusts look clean for an hour before dropping off. Also on the Seaford Notice Board, the Esplanade car park resurfacing starts tomorrow morning, so leave five extra minutes if you're heading down that way.
+Dot [upbeat]: Brilliant heads-up, Muse — thanks for keeping the local radar sharp.
+```
+
+### `04-headlines.txt`
 ```text
 # chapter: Hits & Headlines
 # role: chapter
-# speakers: Sophie=en-gb-commercial-9,Oliver=en-gb-podcaster-1
 
-Sophie: Right, let's kick off with some quick hits. First up, Cloudflare just pushed a major update to its developer CLI — and if you've ever lost half a morning to a stubborn Wrangler config, they're betting a typed workflow saves a lot of headaches.
-Oliver [amused]: Honestly, anything that stops me debugging a half-remembered JSON flag before my first coffee gets my vote.
-Sophie [laughing]: Fair point. Moving on — OpenAI's latest coding benchmark numbers landed overnight, and the interesting bit isn't the top-line score. Latency on smaller reasoning tiers dropped by nearly forty percent.
-Oliver: That's the number that actually changes how you work. Nobody cares if a model is two percent cleverer when you're staring at a spinner for three minutes.
-Sophie: Totally. And finally, a fun one before our main story — someone built a weekend script that turns git commits into a three-minute morning radio show. Which, honestly, feels a little close to home.
-Oliver [amused]: Careful, Sophie — don't give away the secret sauce. Let's get into the big story.
+Dot [upbeat]: Time to swing over to the tech and X desk. Grok, what's actually worth Ruben's attention overnight?
+Grok [upbeat]: Hey Dot! Two big ones moving fast on X right now. First, Cloudflare shipped a major upgrade to its developer CLI — typed configs out of the box, which kills a whole class of silent deploy errors.
+Dot [amused]: Anything that saves twenty minutes of debugging YAML before coffee gets my vote. What's number two?
+Grok [curious]: A fresh coding benchmark just dropped, and the headline isn't raw accuracy — it's latency. Smaller reasoning tiers just got nearly forty percent faster.
+Dot [warm]: That's huge for agent loops. Let's stay on that thread for today's deep dive.
 ```
 
-### `04-main-story.txt`
+### `05-deep-dive.txt`
 ```text
-# chapter: Why Shared Agent Memory Changes Everything
+# chapter: Why Speed Beats Raw Intelligence in Agent Loops
 # role: chapter
-# speakers: Sophie=en-gb-commercial-9,Oliver=en-gb-podcaster-1
 
-Sophie: Okay, onto today's main story. For the past year, everyone's been collecting specialist bots — one for research, one for code, one for daily triage. The catch is they all live in separate silos. Oliver, why does putting shared memory in the middle actually fix this?
-Oliver: Because the bottleneck was never intelligence, it was handoffs. When three bots each have half the picture, you end up as the human clipboard copying context between them all day.
-Sophie [warm]: Right — so when each bot drops a clean summary into Kody, one daily editor can pull the whole thread together overnight.
-Oliver [dry]: Exactly. Instead of thirty raw pings, you get one calm six-minute show that actually connects the dots.
+Dot [curious]: Grok, everyone chases top-line benchmark scores, yet builders on X are switching to faster mid-tier models overnight. Why the sudden shift?
+Grok [upbeat]: Simple math, Dot. An agent calling tools ten times in a row multiplies every extra second of thinking time.
+Dot [warm]: Right — so a model that's two percent smarter but three times slower actually feels broken in real workflows.
+Grok [amused]: Exactly. Ruben's own podcast pipeline proves it — tight structured steps beat one giant slow prompt every single time.
 ```
 
-### `05-outro.txt`
+### `06-outro.txt`
 ```text
 # chapter: none
 # role: outro
-# speakers: Sophie=en-gb-commercial-9,Oliver=en-gb-podcaster-1
 
-Sophie [warm]: All right, that's going to do it for us today! Thanks so much for tuning in to the Infoxicator Daily Show. Today's briefings came in from Grok Bot, Muse, and ChatGPT Dot.
-Oliver [warm]: Have a brilliant one out there, Ruben.
-Sophie: We will see you tomorrow!
+Dot [warm]: That's your Infoxicator Daily Show! Every link from Muse and Grok is waiting in your show notes. Have a brilliant day out there, Ruben — we will see you tomorrow!
 ```

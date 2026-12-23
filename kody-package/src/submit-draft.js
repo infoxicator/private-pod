@@ -59,14 +59,15 @@ function validateSegment(seg, idx) {
  *   date: '2026-12-23',
  *   title: 'Your Day in Seaford, MCP Updates, and the Agent Eval Gap',
  *   summary: 'Your morning radar plus the sharpest tech hits.',
- *   cast: 'uk',
+ *   cast: 'bots',
  *   notesMd: '## Your Day & Radar\n- Mild morning in Seaford.',
  *   links: [{ category: 'Tweets & Threads', label: 'Deepnote benchmark thread', url: 'https://x.com/i/trending/2135406727067566123', note: 'Only 6.8% error-free.' }],
  *   segments: [
- *     { role: 'cold-open', chapter: 'Intro', script: 'Sophie [warm]: Morning everyone! ...' },
- *     { role: 'hook', chapter: 'none', script: 'Sophie [warm]: Today we cover ...' },
- *     { role: 'chapter', chapter: 'Your Day & Radar', script: 'Sophie: ...' },
- *     { role: 'outro', chapter: 'none', script: 'Sophie [warm]: We will see you tomorrow!' }
+ *     { role: 'cold-open', chapter: 'Intro', script: 'Dot [warm]: Morning Ruben! ...' },
+ *     { role: 'hook', chapter: 'none', script: 'Dot [upbeat]: Coming up, Muse has Seaford and Grok has X...' },
+ *     { role: 'chapter', chapter: 'Your Day & Radar', script: 'Dot: Over to you, Muse.\nMuse: Crisp morning in Seaford...' },
+ *     { role: 'chapter', chapter: 'Hits & Headlines', script: 'Dot: Grok, what is moving on X?\nGrok: Big agent evals drop...' },
+ *     { role: 'outro', chapter: 'none', script: 'Dot [warm]: All links are in your show notes. We will see you tomorrow!' }
  *   ]
  * })
  */

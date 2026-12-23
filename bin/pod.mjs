@@ -56,7 +56,7 @@ const commands = {
     flags: { date: 'string', json: 'boolean' },
   },
   daily: {
-    usage: 'pod daily [--date <YYYY-MM-DD>] [--cast <uk|us|Name=Voice,...>] [--editor-model <model>]\n' +
+    usage: 'pod daily [--date <YYYY-MM-DD>] [--cast <bots|uk|us|Name=Voice,...>] [--editor-model <model>]\n' +
       '          [--force] [--dry-run] [--no-publish] [--no-music] [--mock-tts] [--local] [--json]',
     flags: {
       date: 'string', cast: 'string', 'editor-model': 'string', force: 'boolean',
@@ -164,7 +164,11 @@ async function render(config, flags) {
     }
     : undefined;
   const castSpec = flags.cast ? (config.casts?.[flags.cast] ?? flags.cast) : config.cast;
-  const chapters = await loadSegments(flags.segments, { cast: parseCast(castSpec), style: flags.style ?? config.style });
+  const chapters = await loadSegments(flags.segments, {
+    cast: parseCast(castSpec),
+    voiceBook: config.botVoices,
+    style: flags.style ?? config.style,
+  });
   const title = flags.title ?? config.title;
   const chaptersOut = flags['chapters-out'] ?? flags.out.replace(/\.mp3$/i, '.chapters.json');
   if (flags['dry-run']) {
@@ -258,7 +262,7 @@ async function main(args) {
 
     const castKey = flags.cast ?? bundle.draft?.cast;
     const castSpec = castKey ? (config.casts?.[castKey] ?? castKey) : config.cast;
-    const hostTeam = castKey === 'us' || /Claire|Mark/i.test(castSpec) ? 'us' : 'uk';
+    const hostTeam = castKey === 'us' || /Claire|Mark/i.test(castSpec) ? 'us' : 'bots';
     const editorModel = flags['editor-model'] ?? process.env.POD_EDITOR_MODEL ?? 'gemini-4-neon';
     const gKey = await geminiKey(config);
 
@@ -268,7 +272,11 @@ async function main(args) {
     } else {
       if (!gKey) throw new Error('Set GEMINI_API_KEY or store it in Keychain as gemini-api-key.');
       screenplay = await generateDailyScreenplay({
-        bundle, cast: parseCast(castSpec), model: editorModel, apiKey: gKey,
+        bundle,
+        cast: parseCast(castSpec),
+        botVoices: hostTeam === 'us' ? undefined : config.botVoices,
+        model: editorModel,
+        apiKey: gKey,
       });
       screenplay.source = `editor:${editorModel}`;
     }

@@ -262,7 +262,7 @@ async function main(args) {
 
     const castKey = flags.cast ?? bundle.draft?.cast;
     const castSpec = castKey ? (config.casts?.[castKey] ?? castKey) : config.cast;
-    const hostTeam = castKey === 'us' || /Claire|Mark/i.test(castSpec) ? 'us' : 'bots';
+    const hostTeam = castKey === 'us' ? 'us' : 'bots';
     const editorModel = flags['editor-model'] ?? process.env.POD_EDITOR_MODEL ?? 'gemini-4-neon';
     const gKey = await geminiKey(config);
 

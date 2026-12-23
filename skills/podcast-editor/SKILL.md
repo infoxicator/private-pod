@@ -1,6 +1,6 @@
 ---
 name: podcast-editor
-description: Produce and publish a 5–6 minute episode of the Infoxicator Daily Show (3-bot cast: Dot, Muse, and Grok with broadcast theme music, ducked beds, and bumper stings) from daily bot updates in Kody MCP, or from supplied material. Use for daily briefings, `/podcast-editor`, or when asked to edit and publish today's show.
+description: Produce and publish a 5–6 minute episode of the Infoxicator Daily Show (3-host cast: Sophie, Claire, and Mark — powered by Dot, Muse, and Grok — with broadcast theme music, ducked beds, and bumper stings) from daily bot updates in Kody MCP, or from supplied material. Use for daily briefings, `/podcast-editor`, or when asked to edit and publish today's show.
 ---
 
 # Infoxicator Daily Show — Podcast Editor
@@ -22,20 +22,20 @@ description: Produce and publish a 5–6 minute episode of the Infoxicator Daily
 - Cut routine maintenance noise, duplicate items, and already-covered stories unless there is a genuine update.
 - Ground every claim in the Kody drops or directly fetched source URLs. Never fabricate stats or quotes.
 
-## Step 3: Draft the 6 Numbered Scripts & Show Notes (3-Bot Ensemble Cast)
-Use the default **3-bot cast** (`--cast bots`, auto-resolved via `pod.config.json` `botVoices`):
-- **Dot** (`en-gb-commercial-9`) — Lead Anchor (bright modern British female): solo on `01-cold-open.txt` and `02-hook.txt`, anchors every chapter, closes `06-outro.txt`.
-- **Muse** (`en-gb-podcaster-1`) — Local Seaford & Personal Radar Correspondent (warm upbeat British male): pairs with Dot on `03-your-day.txt` (and `05-deep-dive.txt` if Muse pitched the main story).
-- **Grok** (`Achird`) — X/Twitter & Tech/AI News Desk (sharp energetic American male): pairs with Dot on `04-headlines.txt` and `05-deep-dive.txt`.
+## Step 3: Draft the 6 Numbered Scripts & Show Notes (3-Host Ensemble Cast)
+Use the default **3-host cast** (`--cast bots`, auto-resolved via `pod.config.json` `botVoices`):
+- **Sophie** (`en-gb-commercial-9`, bright modern British female — *powered by Dot*): solo on `01-cold-open.txt` and `02-hook.txt`, anchors every chapter, delivers the *"powered by Dot / Muse / Grok"* credit sign-off in `06-outro.txt`.
+- **Claire** (`en-ie-podcaster-1`, warm lively Irish female — *powered by Muse*): pairs with Sophie on `03-your-day.txt` (and `05-deep-dive.txt` if Muse pitched the main story).
+- **Mark** (`Achird`, sharp energetic American male — *powered by Grok*): pairs with Sophie on `04-headlines.txt` and `05-deep-dive.txt`.
 - **Hard TTS rule:** Never put more than **2 speakers** inside a single `.txt` file.
 
 Write into `/tmp/infoxicator-daily-<YYYY-MM-DD>/`:
-1. `01-cold-open.txt` — `# chapter: Intro`, `# role: cold-open` (Dot solo, 15–20 words).
-2. `02-hook.txt` — `# chapter: none`, `# role: hook` (Dot solo, 35–50 words, crisp tease mentioning Muse & Grok).
-3. `03-your-day.txt` — `# chapter: Your Day & Radar`, `# role: chapter` (Dot + Muse, 220–280 words, personal & Seaford day-planning radar).
-4. `04-headlines.txt` — `# chapter: Hits & Headlines`, `# role: chapter` (Dot + Grok, 200–260 words, 2–3 sharp X/Twitter & AI/MCP hits + optional fun wild card).
-5. `05-deep-dive.txt` — `# chapter: <Short Story Title>`, `# role: chapter` (Dot + Grok or Dot + Muse, 220–270 words, tight punchy deep dive).
-6. `06-outro.txt` — `# chapter: none`, `# role: outro` (Dot solo or Dot + 1 bot, 30–40 words, warm sign-off pointing to links in show notes + *"We will see you tomorrow."*).
+1. `01-cold-open.txt` — `# chapter: Intro`, `# role: cold-open` (Sophie solo, 15–20 words).
+2. `02-hook.txt` — `# chapter: none`, `# role: hook` (Sophie solo, 35–50 words, crisp tease mentioning Claire & Mark).
+3. `03-your-day.txt` — `# chapter: Your Day & Radar`, `# role: chapter` (Sophie + Claire, 220–280 words, personal & Seaford day-planning radar).
+4. `04-headlines.txt` — `# chapter: Hits & Headlines`, `# role: chapter` (Sophie + Mark, 200–260 words, 2–3 sharp X/Twitter & AI/MCP hits + optional fun wild card).
+5. `05-deep-dive.txt` — `# chapter: <Short Story Title>`, `# role: chapter` (Sophie + Mark or Sophie + Claire, 220–270 words, tight punchy deep dive).
+6. `06-outro.txt` — `# chapter: none`, `# role: outro` (Sophie solo, 30–45 words, warm credit sign-off: *"I'm Sophie, powered by Dot — with today's briefings from Claire, powered by Muse, and Mark, powered by Grok"* + links reminder + *"We will see you tomorrow!"*).
 7. `notes.md` — concise Markdown show notes with bullet takeaways and a `## Links & Things to Check Out` section with clean clickable source links (do *not* write timestamps; `pod publish` injects exact `MM:SS` links automatically).
 
 ### Pre-Render Quality Gate (2× Playback Ready)

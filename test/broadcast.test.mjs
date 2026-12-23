@@ -17,15 +17,15 @@ test('broadcast mix renders stereo 160k MP3 with intro bed, bumper sting, outro 
   await run('mkdir', ['-p', segDir]);
 
   await writeFile(join(segDir, '01-cold-open.txt'),
-    '# chapter: Intro\n# role: cold-open\n\nDot [warm]: Morning Ruben. This is the Infoxicator Daily Show.\n');
+    '# chapter: Intro\n# role: cold-open\n\nSophie [warm]: Morning Ruben. I am Sophie and this is the Infoxicator Daily Show.\n');
   await writeFile(join(segDir, '02-hook.txt'),
-    '# chapter: none\n# role: hook\n\nDot [amused]: Muse has your Seaford radar and Grok has the tech desk right after this.\n');
+    '# chapter: none\n# role: hook\n\nSophie [amused]: Claire has your Seaford radar and Mark has the tech desk right after this.\n');
   await writeFile(join(segDir, '03-your-day.txt'),
-    '# chapter: Your Day & Radar\n# role: chapter\n\nDot: Muse, how is Seaford looking?\nMuse [warm]: Crisp winter sun and clean wind.\n');
+    '# chapter: Your Day & Radar\n# role: chapter\n\nSophie: Claire, how is Seaford looking?\nClaire [warm]: Crisp winter sun and clean wind.\n');
   await writeFile(join(segDir, '04-headlines.txt'),
-    '# chapter: Hits & Headlines\n# role: chapter\n\nDot: Grok, what moved on X overnight?\nGrok [upbeat]: Agent evals just dropped fast.\n');
+    '# chapter: Hits & Headlines\n# role: chapter\n\nSophie: Mark, what moved on X overnight?\nMark [upbeat]: Agent evals just dropped fast.\n');
   await writeFile(join(segDir, '05-outro.txt'),
-    '# chapter: none\n# role: outro\n\nDot [warm]: That is it for today. We will see you tomorrow.\n');
+    '# chapter: none\n# role: outro\n\nSophie [warm]: I am Sophie, powered by Dot, with Claire powered by Muse and Mark powered by Grok. We will see you tomorrow.\n');
 
   const stdout = (await run(process.execPath, [
     cli, 'render', '--segments', segDir, '--out', outMp3,

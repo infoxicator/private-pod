@@ -25,21 +25,21 @@ test('segment parser strips top directives and recognizes guest and solo chapter
   assert.throws(() => parseSegment('# chapter: A\n# chapter: B\nHello.', '01-duplicate.txt', defaults), /duplicate/);
   assert.throws(() => parseCast('Sam=Charon,Marco=Puck,Elena=Kore'), /one or two/);
   const botDefaults = {
-    cast: parseCast('Dot=en-gb-commercial-9,Muse=en-gb-podcaster-1'),
-    voiceBook: { Dot: 'en-gb-commercial-9', Muse: 'en-gb-podcaster-1', Grok: 'Achird' },
+    cast: parseCast('Sophie=en-gb-commercial-9,Claire=en-ie-podcaster-1'),
+    voiceBook: { Sophie: 'en-gb-commercial-9', Claire: 'en-ie-podcaster-1', Mark: 'Achird' },
     style: 'Upbeat',
   };
-  assert.deepEqual(parseSegment('Dot [warm]: Morning!', '01-cold-open.txt', botDefaults).cast, { Dot: 'en-gb-commercial-9' });
+  assert.deepEqual(parseSegment('Sophie [warm]: Morning!', '01-cold-open.txt', botDefaults).cast, { Sophie: 'en-gb-commercial-9' });
   assert.deepEqual(
-    parseSegment('Dot: Over to you, Muse.\nMuse: Crisp morning in Seaford.', '03-your-day.txt', botDefaults).cast,
-    { Dot: 'en-gb-commercial-9', Muse: 'en-gb-podcaster-1' },
+    parseSegment('Sophie: Over to you, Claire.\nClaire: Crisp morning in Seaford.', '03-your-day.txt', botDefaults).cast,
+    { Sophie: 'en-gb-commercial-9', Claire: 'en-ie-podcaster-1' },
   );
   assert.deepEqual(
-    parseSegment('Dot: What is moving on X, Grok?\nGrok: Agent evals just blew up.', '04-headlines.txt', botDefaults).cast,
-    { Dot: 'en-gb-commercial-9', Grok: 'Achird' },
+    parseSegment('Sophie: What is moving on X, Mark?\nMark: Agent evals just blew up.', '04-headlines.txt', botDefaults).cast,
+    { Sophie: 'en-gb-commercial-9', Mark: 'Achird' },
   );
   assert.throws(
-    () => parseSegment('Dot: Hi.\nMuse: Hey.\nGrok: Yo.', '05-crowded.txt', botDefaults),
+    () => parseSegment('Sophie: Hi.\nClaire: Hey.\nMark: Yo.', '05-crowded.txt', botDefaults),
     /Too many speakers/,
   );
   const directory = join(root, 'examples', 'sample-episode');

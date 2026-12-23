@@ -1,8 +1,8 @@
 # chapter: Your Day & Radar
 # role: chapter
 
-Dot [warm]: Let's start right at home so you can plan your day. Muse, what's looking good around Seaford this morning?
-Muse [upbeat]: Morning Dot, morning Ruben! We've got crisp winter sunshine and a steady southerly breeze picking up around lunchtime.
-Dot [curious]: Worth keeping an eye on the seafront for a wing-foil window?
-Muse [warm]: Definitely check the tide around two o'clock — gusts look clean for an hour before dropping off. Also on the Seaford Notice Board, the Esplanade resurfacing kicks off tomorrow morning, so build in five extra minutes if you're driving down the coast.
-Dot [upbeat]: Brilliant heads-up, Muse — thanks for keeping the local radar sharp.
+Sophie [warm]: Let's start right at home so you can plan your day. Claire, what's looking good around Seaford this morning?
+Claire [upbeat]: Morning Sophie, morning Ruben! We've got crisp winter sunshine and a steady southerly breeze picking up around lunchtime.
+Sophie [curious]: Worth keeping an eye on the seafront for a wing-foil window?
+Claire [warm]: Definitely check the tide around two o'clock — gusts look clean for an hour before dropping off. Also on the Seaford Notice Board, the Esplanade resurfacing kicks off tomorrow morning, so build in five extra minutes if you're driving down the coast.
+Sophie [upbeat]: Brilliant heads-up, Claire — thanks for keeping the local radar sharp.

@@ -43,7 +43,7 @@ const SCREENPLAY_SCHEMA = {
           filename: { type: 'STRING', description: 'Numbered filename like 01-cold-open.txt, 02-hook.txt, 03-your-day.txt, 04-headlines.txt, 05-deep-dive.txt, 06-outro.txt.' },
           role: { type: 'STRING', enum: ['cold-open', 'hook', 'chapter', 'outro'] },
           chapter: { type: 'STRING', description: 'Listener-facing chapter title, or "none" for hook and outro.' },
-          speakers: { type: 'STRING', description: 'Optional explicit speaker override (max 2 speakers). Usually omitted because Dot, Muse, and Grok auto-resolve.' },
+          speakers: { type: 'STRING', description: 'Optional explicit speaker override (max 2 speakers). Usually omitted because Sophie, Claire, and Mark auto-resolve.' },
           script: { type: 'STRING', description: 'Spoken dialogue lines formatted as "Speaker [cue]: text" (at most 2 speakers per segment!) with short 2x-friendly sentences and zero URLs/paths/flags.' },
         },
       },
@@ -136,15 +136,16 @@ export async function generateDailyScreenplay({ bundle, cast, botVoices, model, 
   const showBible = await readFile(join(root, 'shows', 'daily', 'format.md'), 'utf8');
   const speakerNames = Object.keys(cast);
   const [lead, cohost] = speakerNames;
-  const useThreeBotCast = Boolean(botVoices && Object.hasOwn(botVoices, 'Dot') && Object.hasOwn(botVoices, 'Muse') && Object.hasOwn(botVoices, 'Grok'));
+  const useThreeBotCast = Boolean(botVoices && Object.hasOwn(botVoices, 'Sophie') && Object.hasOwn(botVoices, 'Claire') && Object.hasOwn(botVoices, 'Mark'));
 
   const castDirection = useThreeBotCast
     ? [
-      '- Use the 3-bot ensemble cast (strictly AT MOST 2 speakers inside any single segment file!):',
-      '  * Dot (Lead Anchor, bright modern British female): runs the whole show — solo on 01-cold-open.txt and 02-hook.txt, anchors every segment, and closes 06-outro.txt.',
-      '  * Muse (Local Seaford & Personal Radar Correspondent, warm upbeat British male): joins Dot in 03-your-day.txt for Seaford weather/wing-foil, local Seaford Notice Board, personal day-planning radar, and Muse\'s drops (and joins 05-deep-dive.txt if Muse pitched the deep dive).',
-      '  * Grok (Twitter/X & Tech/AI News Desk, sharp energetic American male): joins Dot in 04-headlines.txt for X/Twitter trends, AI/MCP/dev headlines, and wild cards, plus 05-deep-dive.txt for tech/AI deep dives.',
-      '- NEVER put all 3 speakers (Dot, Muse, and Grok) inside the same segment file — Gemini TTS allows at most 2 speakers per segment.',
+      '- Use the 3-host ensemble cast with real human on-air names (strictly AT MOST 2 speakers inside any single segment file!):',
+      '  * Sophie (Lead Anchor, bright modern British female — powered by Dot): runs the whole show — solo on 01-cold-open.txt and 02-hook.txt, anchors every segment, and delivers the outro sign-off in 06-outro.txt.',
+      '  * Claire (Local Seaford & Personal Radar Correspondent, warm lively Irish female — powered by Muse): joins Sophie in 03-your-day.txt for Seaford weather/wing-foil, local Seaford Notice Board, personal day-planning radar, and Muse\'s drops (and joins 05-deep-dive.txt if Muse pitched the deep dive).',
+      '  * Mark (X/Twitter & Tech/AI News Desk, sharp energetic American male — powered by Grok): joins Sophie in 04-headlines.txt for X/Twitter trends, AI/MCP/dev headlines, and wild cards, plus 05-deep-dive.txt for tech/AI deep dives.',
+      '- NEVER use raw bot names (Dot, Muse, Grok, FoxDot, FoxGrok, MuseBot) as speaker labels or mid-show names. Only credit the bots cleanly in the 06-outro.txt sign-off (e.g. "I\'m Sophie, powered by Dot — with today\'s briefings from Claire, powered by Muse, and Mark, powered by Grok.").',
+      '- NEVER put all 3 speakers (Sophie, Claire, and Mark) inside the same segment file — Gemini TTS allows at most 2 speakers per segment.',
     ]
     : [`- Today's host duo: Lead = ${lead}, Co-host = ${cohost ?? lead}. Use ONLY those exact speaker names.`];
 

@@ -63,11 +63,11 @@ function validateSegment(seg, idx) {
  *   notesMd: '## Your Day & Radar\n- Mild morning in Seaford.',
  *   links: [{ category: 'Tweets & Threads', label: 'Deepnote benchmark thread', url: 'https://x.com/i/trending/2135406727067566123', note: 'Only 6.8% error-free.' }],
  *   segments: [
- *     { role: 'cold-open', chapter: 'Intro', script: 'Dot [warm]: Morning Ruben! ...' },
- *     { role: 'hook', chapter: 'none', script: 'Dot [upbeat]: Coming up, Muse has Seaford and Grok has X...' },
- *     { role: 'chapter', chapter: 'Your Day & Radar', script: 'Dot: Over to you, Muse.\nMuse: Crisp morning in Seaford...' },
- *     { role: 'chapter', chapter: 'Hits & Headlines', script: 'Dot: Grok, what is moving on X?\nGrok: Big agent evals drop...' },
- *     { role: 'outro', chapter: 'none', script: 'Dot [warm]: All links are in your show notes. We will see you tomorrow!' }
+ *     { role: 'cold-open', chapter: 'Intro', script: 'Sophie [warm]: Morning Ruben! ...' },
+ *     { role: 'hook', chapter: 'none', script: 'Sophie [upbeat]: Coming up, Claire has Seaford and Mark has X...' },
+ *     { role: 'chapter', chapter: 'Your Day & Radar', script: 'Sophie: Over to you, Claire.\nClaire: Crisp morning in Seaford...' },
+ *     { role: 'chapter', chapter: 'Hits & Headlines', script: 'Sophie: Mark, what is moving on X?\nMark: Big agent evals drop...' },
+ *     { role: 'outro', chapter: 'none', script: 'Sophie [warm]: I am Sophie, powered by Dot, with Claire powered by Muse and Mark powered by Grok. We will see you tomorrow!' }
  *   ]
  * })
  */

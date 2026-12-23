@@ -7,16 +7,17 @@
   "baseUrl": "https://infoxicator-private-pod.mcp-events.workers.dev",
   "localBaseUrl": "http://127.0.0.1:8787",
   "bucket": "infoxicator-private-podcast",
-  "cast": "Dot=en-gb-commercial-9,Muse=en-gb-podcaster-1",
+  "cast": "Sophie=en-gb-commercial-9,Claire=en-ie-podcaster-1",
   "botVoices": {
-    "Dot": "en-gb-commercial-9",
-    "Muse": "en-gb-podcaster-1",
-    "Grok": "Achird"
+    "Sophie": "en-gb-commercial-9",
+    "Claire": "en-ie-podcaster-1",
+    "Mark": "Achird"
   },
   "casts": {
-    "bots": "Dot=en-gb-commercial-9,Muse=en-gb-podcaster-1",
-    "uk": "Dot=en-gb-commercial-9,Muse=en-gb-podcaster-1",
-    "us": "Claire=Sulafat,Mark=Achird"
+    "bots": "Sophie=en-gb-commercial-9,Claire=en-ie-podcaster-1",
+    "uk": "Sophie=en-gb-commercial-9,Claire=en-ie-podcaster-1",
+    "oliver": "Sophie=en-gb-commercial-9,Oliver=en-gb-podcaster-1",
+    "us": "Hannah=Sulafat,Mark=Achird"
   },
   "style": "Upbeat, warm, lively daily morning briefing podcast like The Hustle Daily Show, optimized for clean comprehension at 2x playback speed. Use measured, unhurried 1x delivery with crisp consonant enunciation, clean pauses between ideas, short natural sentences, bright chemistry, and zero rushed run-ons or deadpan delivery. Pronounce infoxication and infoxicator smoothly like intoxication with an F sound instead of T.",
   "pronunciations": {

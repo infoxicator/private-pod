@@ -6,7 +6,7 @@ description: Produce and publish a 5–6 minute episode of the Infoxicator Daily
 # Infoxicator Daily Show — Podcast Editor
 
 ## Step 1: Load the Show Bible & Collect Inputs from Kody
-1. Read `/Users/rubencasas/.t3/projects/private-pod/shows/daily/format.md` in full before writing a single word of dialogue.
+1. Read `shows/daily/format.md` (in the repository root) in full before writing a single word of dialogue.
 2. Determine the target date (`YYYY-MM-DD`, default today in `Europe/London`).
 3. Pull today's bot drops and the last 14 days of aired episodes from Kody (`@rubencasas/podcast-inbox`):
    - **Preferred (zero worker-days)**: run `pod inbox --date <YYYY-MM-DD> --json` (reads directly from `@rubencasas/podcast-inbox` durable storage using `kody-api-token` in macOS Keychain).
@@ -46,7 +46,7 @@ Check all files before calling `pod render`:
 - Short 1–3 sentence turns; upbeat cues (`[upbeat]`, `[warm]`, `[curious]`, `[amused]`, `[laughing]`); never `[dry]`.
 
 ## Step 4: Render with Broadcast Music & Verify
-Run from `/Users/rubencasas/.t3/projects/private-pod`:
+Run from the repository root:
 
 ```sh
 pod render \

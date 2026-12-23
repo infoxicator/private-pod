@@ -1,0 +1,38 @@
+{
+  "title": "My Daily Private Show",
+  "author": "Your Name",
+  "description": "A daily 5-minute private morning briefing produced from your AI bots.",
+  "website": "https://example.com",
+  "language": "en-gb",
+  "baseUrl": "https://my-private-pod.YOUR-SUBDOMAIN.workers.dev",
+  "localBaseUrl": "http://127.0.0.1:8787",
+  "bucket": "my-private-podcast",
+  "cast": "Sophie=en-gb-commercial-9,Claire=en-ie-podcaster-1",
+  "botVoices": {
+    "Sophie": "en-gb-commercial-9",
+    "Claire": "en-ie-podcaster-1",
+    "Mark": "Achird"
+  },
+  "casts": {
+    "bots": "Sophie=en-gb-commercial-9,Claire=en-ie-podcaster-1",
+    "uk": "Sophie=en-gb-commercial-9,Claire=en-ie-podcaster-1",
+    "us": "Hannah=Sulafat,Mark=Achird"
+  },
+  "style": "Upbeat, warm, lively daily morning briefing podcast optimized for clean comprehension at 2x playback speed. Use measured, unhurried 1x delivery with crisp consonant enunciation, clean pauses between ideas, short natural sentences, and bright chemistry.",
+  "pronunciations": {},
+  "ttsModel": "gemini-3.8-flash-tts",
+  "keychainService": "com.example.private-pod",
+  "kody": {
+    "packageName": "@yourhandle/podcast-inbox",
+    "packageId": "YOUR-KODY-PACKAGE-ID"
+  },
+  "music": {
+    "intro": "assets/music/intro.mp3",
+    "sting": "assets/music/sting.mp3",
+    "outro": "assets/music/outro.mp3",
+    "introLeadSec": 5.0,
+    "introTailSec": 2.5,
+    "outroLeadSec": 3.5,
+    "outroTailSec": 5.0
+  }
+}

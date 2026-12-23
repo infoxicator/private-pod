@@ -1,25 +1,145 @@
 # Infoxicator Private Pod
 
-Ruben Casas’s private, chaptered podcast. The `pod` CLI turns numbered scripts into MP3s and publishes them with a private RSS feed. A Cloudflare Worker checks the bearer token in the URL and serves the feed, artwork, and seekable audio from private R2. The workflow is inspired by [Flavio Copes’s private podcast](https://flaviocopes.com/private-podcast/).
+A **$0/month-hosted**, chaptered private podcast engine for Apple Podcasts — built for multi-host AI morning briefings.
 
-## Install
+The `pod` CLI turns numbered dialogue scripts into broadcast-mixed MP3s (44.1 kHz stereo, −16 LUFS, auto-ducked original music beds, bumper stings, and 4-layer Apple/Podlove/Podcasting 2.0 chapters) and publishes them to a token-gated **Cloudflare Worker + private R2** feed. Optionally pair it with **Kody** (`kody-package/`) and **GitHub Actions** so your AI bots drop daily notes and publish a fresh 5–6 minute episode automatically every morning.
 
-Use macOS with Node.js 22.19+, npm, FFmpeg and FFprobe. Wrangler is installed by npm. The test suite also uses `xmllint`, included with macOS.
+Inspired by [Flavio Copes’s private podcast](https://flaviocopes.com/private-podcast/).
+
+---
+
+## How It Works
+
+```text
+Your AI Bots (or manual .txt scripts)
+        │  submit-briefing / submit-draft (optional Kody inbox)
+        ▼
+  pod daily / pod render
+        ├─ Gemini TTS (multi-speaker, up to 3 hosts across chapters)
+        ├─ FFmpeg broadcast mix (intro bed + auto-ducking + bumper sting + outro chord)
+        └─ ID3v2.3 + Podlove + Podcasting 2.0 JSON chapters + clickable show notes
+        │
+        ▼
+  Cloudflare R2 (private bucket) ──► Cloudflare Worker (token-gated RSS + byte-range MP3)
+                                             │
+                                             ▼
+                                   Apple Podcasts ("Add a Show by URL")
+```
+
+---
+
+## What LLMs, Models & Services Are Required?
+
+| Component | Required? | Default Used Here | Notes / Alternatives |
+|---|---|---|---|
+| **Cloudflare Workers + R2** | **Yes** (for private hosting) | Workers + private R2 bucket | Free tier covers ~1,500 episodes and zero egress fees. Keep public `r2.dev` disabled. |
+| **Multi-Speaker TTS Model** | **Yes** (for real voices) | **`gemini-3.8-flash-tts`** (Google Gemini API) | Renders 1–2 speakers per chapter with distinct voices (`en-gb-commercial-9`, `en-ie-podcaster-1`, `Achird`, etc.). Use `--mock-tts` for free local tone tests. |
+| **Script Editor LLM** | **Optional** | **`gemini-4-neon`** (or any bot via `submit-draft`) | Only needed for `pod daily` if you aren't writing scripts manually or via your own ChatGPT / Claude / Codex bot. Override with `--editor-model` or `POD_EDITOR_MODEL`. |
+| **Broadcast Music (`assets/music/*.mp3`)** | **Included** | Original **Lyria 4** stomp-clap theme (`intro`, `sting`, `outro`) | Bundled and ready to use out of the box (pass `--no-music` for voice-only, or drop in your own MP3s). |
+| **Kody Inbox (`kody-package/`)** | **Optional** | `@rubencasas/podcast-inbox` | Only needed if you want multiple bots to drop daily briefings into a shared inbox. You can run `pod render` + `pod publish` completely without Kody. |
+| **GitHub Actions** | **Optional** | `.github/workflows/daily-podcast.yml` | Runs `pod daily` in the cloud every morning (`06:43` + `07:17 UTC` safety net) with cached static FFmpeg binaries. |
+
+---
+
+## Cost Breakdown (Per Episode & Monthly)
+
+For a typical **5–6 minute daily episode** (~800 spoken words, ~6.5 MB MP3):
+
+| Item | Per Episode | Daily (30 eps/mo) | Why |
+|---|---:|---:|---|
+| **Cloudflare Workers + R2** | `$0.00` | **`$0.00`** | Free tier: 100,000 Worker reqs/day, 10 GB R2 storage (~1,500 episodes), **$0 egress**. |
+| **GitHub Actions** | `$0.00` | **`$0.00`** | Public repo: unlimited free minutes. Private repo: ~1.5 min/run (~45 min/mo vs 2,000 free min/mo). |
+| **Gemini TTS (`gemini-3.8-flash-tts`)** | `~$0.02 – $0.05` | **`~$0.60 – $1.50`** | ~800 words of input text + ~5.5 min of generated 24 kHz audio (or `$0` within Gemini API free-tier limits where available). |
+| **Script Editor LLM** | `$0.00 – $0.02` | **`$0.00 – $0.60`** | `$0` if you use an existing ChatGPT/Claude/Codex bot (or write scripts yourself); a couple cents via Gemini API. |
+| **Total** | **`~$0.02 – $0.07`** | **`~$1 – $2 / month`** | Zero fixed monthly hosting cost. |
+
+*(One-time optional cost if you compose your own custom theme song with Lyria instead of using the bundled `assets/music/*.mp3`: a few cents.)*
+
+---
+
+## Fork & Run Your Own in 10 Minutes
+
+Works on **macOS, Linux, and Windows (WSL)**. macOS Keychain is used as an optional convenience; standard environment variables work everywhere.
+
+### Prerequisites
+- **Node.js 22.19+** and `npm`
+- **FFmpeg + FFprobe** on your `PATH` (`brew install ffmpeg` on macOS, `apt install ffmpeg` on Linux)
+- A free **Cloudflare** account (with R2 enabled) and a **Gemini API key** (`GEMINI_API_KEY`)
+
+### 1. Fork, clone & install
 
 ```sh
+git clone https://github.com/<your-username>/private-pod.git
+cd private-pod
 npm ci
 npm run install-cli
 export PATH="$HOME/.local/bin:$PATH"
-pod --help
-npm run check
-npm test
+npm run check && npm test
 ```
 
-Run `node bin/pod.mjs` from this directory as an alternative to changing your PATH. The PATH order matters if another program such as CocoaPods already provides a `pod` command.
+*(Or run `node bin/pod.mjs` directly instead of installing `pod` onto your `PATH`.)*
 
-## Try it locally
+### 2. Customize 3 files for your own show
 
-Use a throwaway token in a shell session. The tone backend exercises rendering and publishing without a Gemini API key.
+1. **[pod.config.json](pod.config.json)** — Copy from [pod.config.example.json](pod.config.example.json) and set your own `title`, `author`, `website`, `bucket`, `baseUrl`, `botVoices`, and (if using Kody) `kody.packageId`.
+2. **[worker/wrangler.jsonc](worker/wrangler.jsonc)** — Change `"name"` and `"bucket_name"` to match your own Worker name and `pod.config.json` `"bucket"`.
+3. **[shows/daily/format.md](shows/daily/format.md)** *(if using `pod daily`)* — Tailor the Show Bible, listener name, local radar beat, and host personalities to your life.
+
+### 3. Deploy your private Cloudflare Worker + R2 feed
+
+Authenticate Wrangler (`npx wrangler login` or set `CLOUDFLARE_API_TOKEN`), then run:
+
+```sh
+# macOS (stores feed token in Keychain automatically)
+pod init --deploy
+
+# Linux / CI (supply your own 64-hex token via env var)
+export PODCAST_TOKEN="$(openssl rand -hex 32)"
+pod init --deploy
+```
+
+`pod init --deploy` creates the private R2 bucket, deploys the Worker, installs `PODCAST_TOKEN` as a Worker secret, uploads `assets/cover.jpg`, and records your Workers URL in `pod.config.json`. Keep R2's public `r2.dev` URL disabled.
+
+### 4. Render & publish your first episode
+
+```sh
+export GEMINI_API_KEY="your-gemini-api-key"
+
+pod render --segments examples/daily-pilot --out out/pilot.mp3 \
+  --title "My First Daily Show" --music
+
+pod publish --title "My First Daily Show" \
+  --audio out/pilot.mp3 \
+  --chapters out/pilot.chapters.json \
+  --notes examples/daily-pilot/notes.md
+
+pod feed-url --print
+```
+
+Subscribe in **Apple Podcasts**:
+- **macOS:** `File → Add a Show by URL`
+- **iPhone / iPad:** `Library → ⋯ → Add a Show by URL`
+
+> **Keep your private feed URL secret** — the token in the URL grants access to your feed and audio. To share an episode publicly (e.g. on X), export a local MP3/MP4 clip instead of sharing the URL.
+
+### 5. Optional: Automate Daily Episodes on GitHub Actions (+ Kody)
+
+1. Publish your own copy of [kody-package/](kody-package/) to Kody (updating `DEFAULT_REPO` in [kody-package/src/trigger-publish.js](kody-package/src/trigger-publish.js) or passing `{ repo: '<owner>/<repo>' }`) and put your package ID in `pod.config.json`.
+2. In your fork's **GitHub → Settings → Secrets and variables → Actions**, add 4 repository secrets:
+   - `PODCAST_TOKEN` — your 64-hex private feed token
+   - `GEMINI_API_KEY` — Google Gemini API key
+   - `CLOUDFLARE_API_TOKEN` — Cloudflare API token with R2 + Workers permissions
+   - `KODY_API_TOKEN` — Kody API token for your inbox package
+3. Enable GitHub Actions on your fork (GitHub disables `schedule:` crons on forks by default).
+4. Point your bots at [shows/daily/bot-drop-instructions.md](shows/daily/bot-drop-instructions.md) and your chief editor bot at [shows/daily/chatgpt-dot-editor-prompt.md](shows/daily/chatgpt-dot-editor-prompt.md).
+
+The workflow ([.github/workflows/daily-podcast.yml](.github/workflows/daily-podcast.yml)) caches static `ffmpeg` + `ffprobe` binaries via `actions/cache`, runs automatically at **06:43 UTC** + an idempotent **07:17 UTC** safety-net cron, and supports on-demand `workflow_dispatch`.
+
+---
+
+## Try It Locally (No Cloud Accounts or API Keys Needed)
+
+Test the entire render → publish → seekable RSS playback pipeline locally with `--mock-tts`:
 
 ```sh
 export PODCAST_TOKEN="$(openssl rand -hex 32)"
@@ -29,56 +149,50 @@ pod set-cover assets/cover.jpg --local
 pod publish --local --title "Private by Design" --audio out/sample.mp3 \
   --chapters out/sample.chapters.json --notes examples/sample-episode/notes.md
 pod list --local
-pod feed-url --local --copy
+pod feed-url --local --print
 pod dev
 ```
 
-Paste the copied URL into a local player or browser while the Worker is running. `pod dev` and `--local` use the same `worker/.wrangler/state` directory. Set `POD_R2_PERSIST` to an absolute path to use a separate local store. The loopback origin defaults to `http://127.0.0.1:8787` and can be overridden with `POD_LOCAL_BASE_URL`.
+`pod dev` and `--local` share `worker/.wrangler/state` (override with `POD_R2_PERSIST`). Loopback origin defaults to `http://127.0.0.1:8787` (`POD_LOCAL_BASE_URL`).
 
-## Deploy and publish
+---
 
-1. Enable R2 in Cloudflare and set up a Workers subdomain for the account if needed. Authenticate via `npx wrangler login`, `CLOUDFLARE_API_TOKEN`, or macOS Keychain (`com.infoxicator.private-pod` / `cloudflare-api-token`).
-2. Run `pod init --deploy`. It creates the feed token in macOS Keychain, provisions the private `infoxicator-private-podcast` R2 bucket, deploys the Worker, sets its `PODCAST_TOKEN` secret, and writes the initial feed and cover. It records the Workers origin in `pod.config.json`. You can pass `--base-url https://infoxicator-private-pod.<subdomain>.workers.dev` to set it explicitly. Keep the bucket’s public `r2.dev` URL and public custom domains disabled.
-3. Set `GEMINI_API_KEY` in the environment, or save it with macOS Keychain Access as a generic password with service name `com.infoxicator.private-pod` and account `gemini-api-key`. The renderer defaults to `gemini-3.8-flash-tts`. Choose another model with `--model`, `POD_TTS_MODEL`, or `ttsModel` in the config, in that priority order. An installed `gemini-api` CLI can be used with `--tts-backend gemini-api` and its own authentication.
+## Move to a Custom Domain
 
-```sh
-pod render --segments examples/sample-episode --out out/private-by-design.mp3 \
-  --title "Private by Design"
-pod publish --title "Private by Design" --audio out/private-by-design.mp3 \
-  --chapters out/private-by-design.chapters.json --notes examples/sample-episode/notes.md
-pod feed-url --copy
-```
-
-On macOS, open Podcasts and choose **File → Add a Show by URL**. On iPhone or iPad, open **Library** and choose **Add a Show by URL** from its menu. Paste the copied link and follow the show. The private URL grants access to the feed and media. Keep it out of shared notes, logs, and the public Apple Podcasts catalog. [Apple’s instructions for adding a show by URL](https://podcasters.apple.com/support/828-test-your-podcast)
-
-### Move to pod.infoxicator.com
-
-Once `infoxicator.com` is in a Cloudflare-managed zone, set `workers_dev` to `false` in `worker/wrangler.jsonc` and add this top-level property.
+Once your domain is on Cloudflare, set `"workers_dev": false` in [worker/wrangler.jsonc](worker/wrangler.jsonc) and add:
 
 ```json
-"routes": [{ "pattern": "pod.infoxicator.com", "custom_domain": true }]
+"routes": [{ "pattern": "pod.yourdomain.com", "custom_domain": true }]
 ```
 
-Run `pod init --deploy --base-url https://pod.infoxicator.com` and follow the updated URL in your podcast app. Existing episode GUIDs stay stable. The Workers subdomain stops serving requests after this change. [Cloudflare Worker custom domains](https://developers.cloudflare.com/workers/configuration/routing/custom-domains/)
+Then run `pod init --deploy --base-url https://pod.yourdomain.com` and subscribe to the updated URL (existing episode GUIDs stay stable).
 
-## Manage episodes
+---
 
-- `pod render --dry-run` shows the planned chapters, cast, backend, and model. The example scripts demonstrate the default hosts and a per-chapter guest. Use `--mock-tts` for a tone-based test.
-- `pod list` reads the selected R2 index. Use `--cached` to read the latest local snapshot without contacting R2.
-- Publishing the same slug and media again preserves its GUID and original publication date unless you pass `--date`. To publish different audio or chapter markers, use a new slug or delete the old episode first.
-- `pod delete <slug>` updates the feed and removes the media and chapter file. If a publish or delete is interrupted, rerun the same command to finish syncing it. Run mutations from one publishing workspace at a time.
-- `pod set-cover <image-path>` uploads a square 1400×1400 JPEG and refreshes the feed.
-- `pod init --rotate --deploy` replaces the Keychain and Worker tokens and rewrites feed URLs. Follow the new URL on every device. If deployment is interrupted after rotation, rerun `pod init --deploy` to finish with the token already in Keychain.
+## CLI Reference
 
-The MP3 carries ID3v2.3 chapter frames. The feed also carries Podlove markers, Podcasting 2.0 chapter JSON, and Markdown-derived notes with timestamp links.
+| Command | What It Does |
+|---|---|
+| `pod init [--deploy] [--rotate] [--base-url <url>]` | Generates/rotates feed token, provisions R2 bucket, deploys Worker, sets `PODCAST_TOKEN`. |
+| `pod render --segments <dir> --out <file.mp3> [--music \| --no-music] [--cast <preset>] [--mock-tts] [--dry-run]` | Synthesizes multi-speaker chapters via Gemini TTS and mixes broadcast music + chapters. |
+| `pod publish --title <t> --audio <file.mp3> [--chapters <json>] [--notes <md>] [--slug <s>]` | Uploads audio/chapters to R2 and refreshes `feed.xml` (safe revision publishing on same-slug updates). |
+| `pod daily [--date YYYY-MM-DD] [--cast bots\|uk\|us] [--force] [--dry-run]` | Pulls today's Kody drops/draft, renders, publishes, and records episode history. |
+| `pod inbox [--date YYYY-MM-DD] [--json]` | Inspects today's bot drops and custom draft in Kody. |
+| `pod list [--local] [--cached]` | Lists published episodes from R2 (or local cache). |
+| `pod delete <slug>` | Removes an episode and updates `feed.xml`. |
+| `pod set-cover <image.jpg>` | Uploads square 1400×1400 cover artwork and refreshes `feed.xml`. |
+| `pod feed-url [--copy \| --print] [--local]` | Prints or copies your private RSS feed URL. |
+| `pod dev` | Runs the Worker locally with Wrangler against local R2 state. |
 
-## Infoxicator Daily Show (Broadcast Format + Kody)
+---
 
-- **Show Bible**: [shows/daily/format.md](shows/daily/format.md) — 5–6 minute *Hustle Daily*-style format (tuned for **2× playback speed**, leading with personal day-planning radar, tight 1.5-min deep dive, and structured **Links & Things to Check Out** show notes) over `assets/music/{intro,sting,outro}.mp3`.
-- **Broadcast mixing**: Use `# role: cold-open | hook | chapter | outro` in numbered `.txt` files (or pass `--music`) to render 44.1 kHz stereo 160 kbps MP3s at −16 LUFS with automatic music ducking and transition stings. Pass `--no-music` for voice-only mono rendering.
-- **Kody package & CLI**: `@rubencasas/podcast-inbox` ([kody-package/](kody-package/)) stores bot briefings, curated drafts (`submit-draft`), and episode history. Run `pod inbox` to inspect today's drops or `pod daily` to produce & publish completely standalone (uses ChatGPT Dot's draft if present, else `gemini-4-neon`).
-- **GitHub Actions cloud autopilot**: [.github/workflows/daily-podcast.yml](.github/workflows/daily-podcast.yml) runs `pod daily` automatically every morning at `06:45 UTC` and on manual `workflow_dispatch` (zero T3 Code or personal Mac needed).
-- **Prompts & skills**:
-  - Contributing bots (Grok Bot, Muse, ChatGPT Dot): [shows/daily/bot-drop-instructions.md](shows/daily/bot-drop-instructions.md)
-  - Chief Editor prompt for ChatGPT Dot: [shows/daily/chatgpt-dot-editor-prompt.md](shows/daily/chatgpt-dot-editor-prompt.md)
-  - Agent skills: [skills/podcast-editor/SKILL.md](skills/podcast-editor/SKILL.md) and [skills/podcast/SKILL.md](skills/podcast/SKILL.md)
+## Broadcast Format, Prompts & Agent Skills
+
+- **Show Bible:** [shows/daily/format.md](shows/daily/format.md) — 5–6 minute 3-host format (**Sophie** UK anchor, **Claire** Irish local/personal radar, **Mark** US tech desk), tuned for **2× playback speed**.
+- **Segment directives:** `# chapter: <title|none>`, `# role: cold-open | hook | chapter | outro`, `# speakers: Name=Voice,...` (max 2 speakers per `.txt` file; `botVoices` auto-resolves per chapter).
+- **Bot prompts:** [shows/daily/bot-drop-instructions.md](shows/daily/bot-drop-instructions.md) and [shows/daily/chatgpt-dot-editor-prompt.md](shows/daily/chatgpt-dot-editor-prompt.md).
+- **Agent skills:** [skills/podcast-editor/SKILL.md](skills/podcast-editor/SKILL.md) and [skills/podcast/SKILL.md](skills/podcast/SKILL.md).
+
+## License
+
+[MIT](LICENSE)

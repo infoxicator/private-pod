@@ -1,23 +1,30 @@
 import { credential } from 'kody:runtime';
 import { assertAllowedKeys, assertPlainObject, validateDate } from './schema.js';
 
-const DISPATCH_URL = 'https://api.github.com/repos/infoxicator/private-pod/actions/workflows/daily-podcast.yml/dispatches';
-const WORKFLOW_WEB_URL = 'https://github.com/infoxicator/private-pod/actions/workflows/daily-podcast.yml';
+const DEFAULT_REPO = 'infoxicator/private-pod';
+const REPO_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
 
 /**
- * Trigger the GitHub Actions workflow (`infoxicator/private-pod` / `daily-podcast.yml`) on demand to render and publish
- * today's Infoxicator Daily Show episode immediately.
- * Call this from ChatGPT Dot (or any bot) right after calling `submitDraft` or `submitBriefing`.
+ * Trigger the GitHub Actions workflow (`daily-podcast.yml`) on demand to render and publish
+ * today's Daily Show episode immediately.
+ * Call this from your chief editor bot (e.g. ChatGPT Dot) right after calling `submitDraft` or `submitBriefing`.
  *
- * @param opts - Optional `{ date?: 'YYYY-MM-DD', cast?: 'bots' | 'uk' | 'us', force?: boolean, dryRun?: boolean, editorModel?: string }`. Unknown keys are rejected.
- * @returns `{ ok: true, dispatched: true, date, cast, force, dryRun, workflowUrl }`.
+ * @param opts - Optional `{ date?: 'YYYY-MM-DD', cast?: 'bots' | 'uk' | 'us', force?: boolean, dryRun?: boolean, editorModel?: string, repo?: 'owner/repo' }`. Unknown keys are rejected.
+ * @returns `{ ok: true, dispatched: true, repo, date, cast, force, dryRun, workflowUrl }`.
  * @example
  * import triggerPublish from 'kody:@rubencasas/podcast-inbox/trigger-publish'
  * await triggerPublish({ date: '2026-12-23', cast: 'bots', force: true })
  */
 export default async function triggerPublish(opts = {}) {
   assertPlainObject(opts, 'opts');
-  assertAllowedKeys(opts, ['date', 'cast', 'force', 'dryRun', 'editorModel'], 'opts');
+  assertAllowedKeys(opts, ['date', 'cast', 'force', 'dryRun', 'editorModel', 'repo'], 'opts');
+
+  const repo = typeof opts.repo === 'string' && opts.repo.trim() ? opts.repo.trim() : DEFAULT_REPO;
+  if (!REPO_PATTERN.test(repo)) {
+    throw new Error('repo must be in "owner/name" format.');
+  }
+  const dispatchUrl = `https://api.github.com/repos/${repo}/actions/workflows/daily-podcast.yml/dispatches`;
+  const workflowWebUrl = `https://github.com/${repo}/actions/workflows/daily-podcast.yml`;
 
   const date = validateDate(opts.date);
   const cast = opts.cast ?? 'bots';
@@ -31,7 +38,7 @@ export default async function triggerPublish(opts = {}) {
     : 'gemini-4-neon';
 
   const gh = await credential('github-actions');
-  const res = await gh.fetch(DISPATCH_URL, {
+  const res = await gh.fetch(dispatchUrl, {
     method: 'POST',
     headers: {
       Accept: 'application/vnd.github+json',
@@ -59,11 +66,12 @@ export default async function triggerPublish(opts = {}) {
   return {
     ok: true,
     dispatched: true,
+    repo,
     date,
     cast,
     force,
     dryRun,
     editorModel,
-    workflowUrl: WORKFLOW_WEB_URL,
+    workflowUrl: workflowWebUrl,
   };
 }

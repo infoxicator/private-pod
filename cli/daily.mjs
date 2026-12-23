@@ -20,7 +20,7 @@ const SCREENPLAY_SCHEMA = {
     },
     links: {
       type: 'ARRAY',
-      description: 'Every interesting tweet, thread, release, Seaford post, tool, or article worth checking out after listening.',
+      description: 'Every interesting tweet, thread, release, local post, tool, or article worth checking out after listening.',
       items: {
         type: 'OBJECT',
         required: ['label', 'url'],
@@ -132,8 +132,10 @@ function collectFallbackLinks(briefings = []) {
   return links;
 }
 
-export async function generateDailyScreenplay({ bundle, cast, botVoices, model, apiKey, fetcher = fetch }) {
+export async function generateDailyScreenplay({ bundle, cast, botVoices, config, model, apiKey, fetcher = fetch }) {
   const showBible = await readFile(join(root, 'shows', 'daily', 'format.md'), 'utf8');
+  const showTitle = config?.title ?? 'Private Daily Show';
+  const listener = config?.author ?? 'the listener';
   const speakerNames = Object.keys(cast);
   const [lead, cohost] = speakerNames;
   const useThreeBotCast = Boolean(botVoices && Object.hasOwn(botVoices, 'Sophie') && Object.hasOwn(botVoices, 'Claire') && Object.hasOwn(botVoices, 'Mark'));
@@ -142,7 +144,7 @@ export async function generateDailyScreenplay({ bundle, cast, botVoices, model, 
     ? [
       '- Use the 3-host ensemble cast with real human on-air names (strictly AT MOST 2 speakers inside any single segment file!):',
       '  * Sophie (Lead Anchor, bright modern British female — powered by Dot): runs the whole show — solo on 01-cold-open.txt and 02-hook.txt, anchors every segment, and delivers the outro sign-off in 06-outro.txt.',
-      '  * Claire (Local Seaford & Personal Radar Correspondent, warm lively Irish female — powered by Muse): joins Sophie in 03-your-day.txt for Seaford weather/wing-foil, local Seaford Notice Board, personal day-planning radar, and Muse\'s drops (and joins 05-deep-dive.txt if Muse pitched the deep dive).',
+      '  * Claire (Local & Personal Radar Correspondent, warm lively Irish female — powered by Muse): joins Sophie in 03-your-day.txt for personal day-planning radar, local weather/community alerts, and Muse\'s drops as defined in the Show Bible (and joins 05-deep-dive.txt if Muse pitched the deep dive).',
       '  * Mark (X/Twitter & Tech/AI News Desk, sharp energetic American male — powered by Grok): joins Sophie in 04-headlines.txt for X/Twitter trends, AI/MCP/dev headlines, and wild cards, plus 05-deep-dive.txt for tech/AI deep dives.',
       '- NEVER use raw bot names (Dot, Muse, Grok, FoxDot, FoxGrok, MuseBot) as speaker labels or mid-show names. Only credit the bots cleanly in the 06-outro.txt sign-off (e.g. "I\'m Sophie, powered by Dot — with today\'s briefings from Claire, powered by Muse, and Mark, powered by Grok.").',
       '- NEVER put all 3 speakers (Sophie, Claire, and Mark) inside the same segment file — Gemini TTS allows at most 2 speakers per segment.',
@@ -150,15 +152,15 @@ export async function generateDailyScreenplay({ bundle, cast, botVoices, model, 
     : [`- Today's host duo: Lead = ${lead}, Co-host = ${cohost ?? lead}. Use ONLY those exact speaker names.`];
 
   const prompt = [
-    'You are the Executive Editor of the Infoxicator Daily Show for Ruben Casas.',
+    `You are the Executive Editor of ${showTitle} for ${listener}.`,
     'Follow the Show Bible below strictly, especially:',
-    '- Lead with Ruben\'s personal day-planning items (Your Day & Radar) whenever present in the bot drops.',
+    '- Lead with the listener\'s personal day-planning items (Your Day & Radar) whenever present in the bot drops.',
     '- Keep the Deep Dive tight (~220-270 words, ~1.5 minutes at 1x).',
     '- Write for crisp, effortless 2x playback speed (short 8-16 word sentences, clean period/em-dash beats, zero tangled clauses, upbeat warm chemistry, never [dry]).',
     '- Total spoken words across all segments: ~720-920 words (~5-6 minutes at 1x).',
     ...castDirection,
     '- Never read URLs, file paths, CLI flags, or commit hashes aloud in dialogue.',
-    '- Populate the `links` array with every interesting tweet, thread, Seaford post, release, or article from the briefings so Ruben can tap them in show notes after listening.',
+    '- Populate the `links` array with every interesting tweet, thread, local post, release, or article from the briefings so the listener can tap them in show notes after listening.',
     '- Ground every fact strictly in the briefings below; never fabricate stats or news; never repeat stories from recentEpisodes.',
     '',
     '=== SHOW BIBLE ===',

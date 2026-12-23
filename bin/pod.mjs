@@ -275,6 +275,7 @@ async function main(args) {
         bundle,
         cast: parseCast(castSpec),
         botVoices: hostTeam === 'us' ? undefined : config.botVoices,
+        config,
         model: editorModel,
         apiKey: gKey,
       });

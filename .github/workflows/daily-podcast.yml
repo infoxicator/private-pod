@@ -122,4 +122,13 @@ jobs:
           if [ -n "$INPUT_EDITOR_MODEL" ]; then args+=(--editor-model "$INPUT_EDITOR_MODEL"); fi
           if [ "$INPUT_FORCE" = "true" ]; then args+=(--force); fi
           if [ "$INPUT_DRY_RUN" = "true" ]; then args+=(--dry-run); fi
-          node "${args[@]}"
+          # Episode content, source links and provider errors can contain private data.
+          # Never send the renderer's stdout or stderr to public Actions logs.
+          # Keep only fixed operational messages and the original exit status.
+          if node "${args[@]}" >/dev/null 2>&1; then
+            echo "Daily podcast command completed successfully."
+          else
+            status=$?
+            echo "::error::Daily podcast command failed (exit $status)."
+            exit "$status"
+          fi

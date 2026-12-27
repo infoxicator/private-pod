@@ -42,7 +42,7 @@ export async function openStore(dir) {
         job.status = 'interrupted';
         job.error = 'Studio closed during this episode. Retry to continue from the saved stage.';
         const routine = state.routines[job.context?.routineId];
-        if (routine?.last?.slug === job.slug) {
+        if (routine?.last && routine.last.slug === job.slug) {
           routine.last.status = 'interrupted';
           routine.last.error = job.error;
         }

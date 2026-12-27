@@ -28,12 +28,15 @@ test('Studio resumes interrupted jobs and sanitises chat state at startup', asyn
   const store = await openStore(dir);
   await store.change((s) => {
     s.jobs['studio-test'] = { status: 'running', stage: 'Mixing', voiced: 3 };
+    s.jobs['studio-routine'] = { slug: 'studio-routine', status: 'running', stage: 'Voicing', context: { routineId: 'morning' } };
+    s.routines.morning = { last: { slug: 'studio-routine', status: 'running' } };
     s.chats.main.pending = true;
   });
   const restarted = await openStore(dir);
   assert.equal(restarted.data.jobs['studio-test'].status, 'interrupted');
   assert.equal(restarted.data.jobs['studio-test'].stage, 'Mixing');
   assert.equal(restarted.data.jobs['studio-test'].voiced, 3);
+  assert.equal(restarted.data.routines.morning.last.status, 'interrupted');
   assert.equal(restarted.data.chats.main.pending, false);
   assert.match(restarted.data.chats.main.error, /retry/i);
   await withStudioLock(dir, async () => {

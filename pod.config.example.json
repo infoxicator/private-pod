@@ -21,6 +21,10 @@
   "style": "Upbeat, warm, lively daily morning briefing podcast optimized for clean comprehension at 2x playback speed. Use measured, unhurried 1x delivery with crisp consonant enunciation, clean pauses between ideas, short natural sentences, and bright chemistry.",
   "pronunciations": {},
   "ttsModel": "gemini-3.8-flash-tts",
+  "studio": {
+    "listener": "Your First Name",
+    "model": "gemini-4-neon"
+  },
   "keychainService": "com.example.private-pod",
   "kody": {
     "packageName": "@yourhandle/podcast-inbox",

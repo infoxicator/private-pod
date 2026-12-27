@@ -41,6 +41,11 @@ export async function openStore(dir) {
       if (job.status === 'running') {
         job.status = 'interrupted';
         job.error = 'Studio closed during this episode. Retry to continue from the saved stage.';
+        const routine = state.routines[job.context?.routineId];
+        if (routine?.last?.slug === job.slug) {
+          routine.last.status = 'interrupted';
+          routine.last.error = job.error;
+        }
       }
     }
     for (const chat of Object.values(state.chats)) {

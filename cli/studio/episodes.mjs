@@ -330,7 +330,7 @@ export function makeEpisodes({ store, dir, config, mock, gemini, onUsage, getInb
       const { context, status, error, publishError } = store.data.jobs[slug];
       if (context.routineId) await store.change((state) => {
         const routine = state.routines[context.routineId];
-        if (routine) routine.last = { at: now(), slug, status, error: publishError || error };
+        if (routine?.last?.slug === slug) routine.last = { at: now(), slug, status, error: publishError || error };
       });
     }
   }
@@ -368,10 +368,12 @@ export function makeEpisodes({ store, dir, config, mock, gemini, onUsage, getInb
   }
 
   async function retry(slug) {
-    await update(slug, (job) => {
+    await update(slug, (job, state) => {
       if (!job || !['interrupted', 'cancelled', 'failed'].includes(job.status) || running.has(slug)) throw new Error('This episode is not ready to retry.');
       job.status = 'running';
       delete job.error;
+      const routine = state.routines[job.context.routineId];
+      if (routine?.last?.slug === slug) routine.last = { at: now(), slug, status: 'running' };
     });
     launch(slug);
   }

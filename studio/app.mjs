@@ -417,7 +417,13 @@ function composer(id) {
     }
   });
   file.addEventListener('change', () => { addFiles(file.files); file.value = ''; });
-  message.addEventListener('paste', (event) => { if (event.clipboardData.files.length) addFiles(event.clipboardData.files); });
+  message.addEventListener('paste', (event) => {
+    const clipboard = event.clipboardData;
+    if (!clipboard) return;
+    const files = clipboard.files.length ? [...clipboard.files]
+      : [...clipboard.items].filter((item) => item.kind === 'file').map((item) => item.getAsFile()).filter(Boolean);
+    if (files.length) addFiles(files);
+  });
   surface.addEventListener('dragover', (event) => { event.preventDefault(); surface.classList.add('dragging'); });
   surface.addEventListener('dragleave', () => surface.classList.remove('dragging'));
   surface.addEventListener('drop', (event) => {
@@ -660,9 +666,7 @@ function filters(choices, selected, onChange) {
 function openIdea(prompt) {
   act('chat-new', {}, ({ id }) => {
     go('chat/' + id);
-    chatUI.input.value = prompt;
-    chatUI.input.dispatchEvent(new Event('input'));
-    chatUI.input.focus();
+    act('chat-send', { chatId: id, text: prompt });
   });
 }
 function renderIdeas() {

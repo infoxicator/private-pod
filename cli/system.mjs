@@ -12,10 +12,10 @@ export class CommandError extends Error {
   }
 }
 
-export function run(command, args, { input, cwd, env, inherit = false } = {}) {
+export function run(command, args, { input, cwd, env, signal, inherit = false } = {}) {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, {
-      cwd, env, stdio: inherit ? 'inherit' : ['pipe', 'pipe', 'pipe'],
+      cwd, env, signal, stdio: inherit ? 'inherit' : ['pipe', 'pipe', 'pipe'],
     });
     const stdout = [];
     const stderr = [];

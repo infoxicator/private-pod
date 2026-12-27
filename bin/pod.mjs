@@ -1,18 +1,21 @@
 #!/usr/bin/env node
 import { join } from 'node:path';
-import { createHash } from 'node:crypto';
 import { parseArgs } from 'node:util';
 import { baseUrl, cloudflareToken, feedToken, geminiKey, initToken, kodyToken, locked, origin, readConfig, root, stateDir, writeConfig } from '../cli/config.mjs';
 import { fetchKodyInbox, recordKodyEpisode, todayLondonDate } from '../cli/kody.mjs';
 import { generateDailyScreenplay, normalizeDraft, renderDailyScreenplay } from '../cli/daily.mjs';
 import { library, prepareEpisode, requireSlug } from '../cli/episodes.mjs';
 import { durationLabel } from '../cli/feed.mjs';
-import { createStorage, persistence, provisionBucket, wrangler } from '../cli/r2.mjs';
-import { renderEpisode } from '../cli/render.mjs';
+import { cachePath, createStorage, persistence, provisionBucket, wrangler } from '../cli/r2.mjs';
+import { renderEpisode, resolveMusic } from '../cli/render.mjs';
 import { loadSegments, parseCast } from '../cli/segments.mjs';
 import { json, run } from '../cli/system.mjs';
 
 const commands = {
+  studio: {
+    usage: 'pod studio [--port 4321] [--no-open] [--mock] [--run-due | --install-schedule | --uninstall-schedule]',
+    flags: { port: 'string', 'no-open': 'boolean', mock: 'boolean', 'run-due': 'boolean', 'install-schedule': 'boolean', 'uninstall-schedule': 'boolean' },
+  },
   init: {
     usage: 'pod init [--base-url <origin>] [--rotate] [--deploy]',
     flags: { 'base-url': 'string', rotate: 'boolean', deploy: 'boolean' },
@@ -132,12 +135,6 @@ async function initialize(flags) {
   });
 }
 
-function cachePath(config, local) {
-  if (!/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(config.bucket)) throw new Error('Invalid R2 bucket name in pod.config.json.');
-  const namespace = local ? 'local-' + createHash('sha256').update(persistence).digest('hex').slice(0, 16) : 'remote';
-  return join(stateDir, namespace, config.bucket, 'episodes.json');
-}
-
 async function render(config, flags) {
   if (!flags.segments?.length || !flags.out) throw new Error('pod render requires --segments and --out.');
   if (!/\.mp3$/i.test(flags.out)) throw new Error('--out must name an .mp3 file.');
@@ -152,17 +149,7 @@ async function render(config, flags) {
   const model = flags.model ?? process.env.POD_TTS_MODEL ?? config.ttsModel;
   if (!/^[a-zA-Z0-9._-]+$/.test(model)) throw new Error('Invalid Gemini model ID.');
   if (flags.music && flags['no-music']) throw new Error('Pass either --music or --no-music, not both.');
-  const musicConfig = !flags['no-music'] && config.music
-    ? {
-      intro: config.music.intro ? join(root, config.music.intro) : undefined,
-      sting: config.music.sting ? join(root, config.music.sting) : undefined,
-      outro: config.music.outro ? join(root, config.music.outro) : undefined,
-      introLeadSec: config.music.introLeadSec,
-      introTailSec: config.music.introTailSec,
-      outroLeadSec: config.music.outroLeadSec,
-      outroTailSec: config.music.outroTailSec,
-    }
-    : undefined;
+  const musicConfig = resolveMusic(config, !flags['no-music']);
   const castSpec = flags.cast ? (config.casts?.[flags.cast] ?? flags.cast) : config.cast;
   const chapters = await loadSegments(flags.segments, {
     cast: parseCast(castSpec),
@@ -221,6 +208,7 @@ async function main(args) {
   if (command === 'init') return initialize(flags);
 
   const config = await readConfig();
+  if (command === 'studio') return (await import('../cli/studio/index.mjs')).runStudio(config, flags);
   if (command === 'render') return render(config, flags);
   if (command === 'dev') return dev(config);
   if (command === 'inbox') {
@@ -295,17 +283,7 @@ async function main(args) {
     }
 
     if (!flags['mock-tts'] && !gKey) throw new Error('Set GEMINI_API_KEY or store it in Keychain as gemini-api-key.');
-    const musicConfig = !flags['no-music'] && config.music
-      ? {
-        intro: config.music.intro ? join(root, config.music.intro) : undefined,
-        sting: config.music.sting ? join(root, config.music.sting) : undefined,
-        outro: config.music.outro ? join(root, config.music.outro) : undefined,
-        introLeadSec: config.music.introLeadSec,
-        introTailSec: config.music.introTailSec,
-        outroLeadSec: config.music.outroLeadSec,
-        outroTailSec: config.music.outroTailSec,
-      }
-      : undefined;
+    const musicConfig = resolveMusic(config, !flags['no-music']);
 
     const { workDir, cleanup, notesPath, rendered } = await renderDailyScreenplay({
       screenplay, config, castSpec, apiKey: gKey, musicConfig, mockTts: Boolean(flags['mock-tts']),

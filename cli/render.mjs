@@ -1,9 +1,17 @@
-import { access, mkdir, mkdtemp, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { copyFile, access, mkdir, mkdtemp, rename, rm, stat, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { atomicWrite, json, run } from './system.mjs';
 import { sampleRate, synthesize } from './tts.mjs';
+
+import { root } from './config.mjs';
+
+export function resolveMusic(config, enabled = true) {
+  if (!enabled || !config.music) return undefined;
+  const { intro, sting, outro, ...timing } = config.music;
+  return { ...timing, intro: intro && join(root, intro), sting: sting && join(root, sting), outro: outro && join(root, outro) };
+}
 
 const loudnorm = 'loudnorm=I=-16:TP=-1.5:LRA=11';
 const musicSampleRate = 44100;
@@ -185,14 +193,39 @@ export async function renderEpisode(chapters, options) {
   const mp3 = join(dirname(out), `.${randomUUID()}.mp3`);
   try {
     const rawWaves = chapters.map((_, index) => `raw-${index}.wav`);
-    const synthesis = rawWaves.map((wave, index) =>
-      synthesize(chapters[index], join(temporary, wave), options, index),
-    );
-    try {
-      await Promise.all(synthesis);
-    } catch (error) {
-      await Promise.allSettled(synthesis);
-      throw error;
+    if (options.voiced) {
+      for (const [index, wave] of rawWaves.entries()) {
+        options.signal?.throwIfAborted();
+        await copyFile(options.voiced[index], join(temporary, wave));
+      }
+    } else {
+      const synthesis = rawWaves.map((wave, index) =>
+        synthesize(chapters[index], join(temporary, wave), options, index),
+      );
+      try {
+        await Promise.all(synthesis);
+      } catch (error) {
+        await Promise.allSettled(synthesis);
+        throw error;
+      }
+    }
+
+    if (options.targetSeconds) {
+      const lengths = await Promise.all(rawWaves.map((wave) => wavSamples(join(temporary, wave), sampleRate, 1)));
+      const speechSeconds = lengths.reduce((total, count) => total + count, 0) / sampleRate;
+      const overhead = useBroadcastMix ? 16 + chapters.length : pauseMs * (chapters.length - 1) / 1000;
+      const targetSpeech = Math.max(options.targetSeconds - overhead, 1);
+      const tempo = speechSeconds / targetSpeech;
+      if (tempo < 0.85 || tempo > 1.15) {
+        // Correct moderate timing differences while preserving pitch and chapter boundaries.
+        const rate = Math.min(1.35, Math.max(0.75, tempo));
+        for (const wave of rawWaves) {
+          const raw = join(temporary, wave);
+          const timed = join(temporary, 'timed.wav');
+          await run('ffmpeg', ['-nostdin', '-v', 'error', '-i', raw, '-af', `atempo=${rate}`, timed], { signal: options.signal });
+          await rename(timed, raw);
+        }
+      }
     }
 
     const masterRate = useBroadcastMix ? musicSampleRate : sampleRate;
@@ -245,6 +278,7 @@ export async function renderEpisode(chapters, options) {
       let stingSamples = 0;
 
       for (const [index, rawWave] of rawWaves.entries()) {
+        options.signal?.throwIfAborted();
         const chapter = chapters[index];
         const prev = index > 0 ? chapters[index - 1] : null;
         const role = chapter.role ?? 'chapter';
@@ -321,10 +355,10 @@ export async function renderEpisode(chapters, options) {
       mkdir(dirname(out), { recursive: true }),
     ]);
 
-    await run('ffmpeg', ['-nostdin', '-v', 'error', '-f', 'concat', '-i', concat, '-c:a', 'copy', stitched]);
+    await run('ffmpeg', ['-nostdin', '-v', 'error', '-f', 'concat', '-i', concat, '-c:a', 'copy', stitched], { signal: options.signal });
 
     const { stderr } = await run('ffmpeg', ['-nostdin', '-hide_banner', '-nostats', '-i', stitched,
-      '-af', `${loudnorm}:print_format=json`, '-f', 'null', '-']);
+      '-af', `${loudnorm}:print_format=json`, '-f', 'null', '-'], { signal: options.signal });
     const measurement = JSON.parse(stderr.slice(stderr.lastIndexOf('{'), stderr.lastIndexOf('}') + 1));
     const fields = { I: 'input_i', TP: 'input_tp', LRA: 'input_lra', thresh: 'input_thresh' };
     if (!Object.values(fields).every((field) => Number.isFinite(Number(measurement[field]))) ||
@@ -337,7 +371,7 @@ export async function renderEpisode(chapters, options) {
     await run('ffmpeg', ['-nostdin', '-v', 'error', '-i', stitched, '-f', 'ffmetadata', '-i', metadata,
       '-map', '0:a:0', '-map_metadata', '1', '-map_chapters', '1', '-af', normalize,
       '-ar', String(masterRate), '-ac', String(masterChannels), '-c:a', 'libmp3lame', '-b:a', bitrate,
-      '-id3v2_version', '3', mp3]);
+      '-id3v2_version', '3', mp3], { signal: options.signal });
 
     const { duration, size } = await inspectMp3(mp3);
     const chapterDoc = {

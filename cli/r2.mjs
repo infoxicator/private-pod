@@ -1,8 +1,15 @@
 import { resolve, join } from 'node:path';
-import { root } from './config.mjs';
+import { createHash } from 'node:crypto';
+import { root, stateDir } from './config.mjs';
 import { run } from './system.mjs';
 
 export const persistence = resolve(process.env.POD_R2_PERSIST ?? join(root, 'worker', '.wrangler', 'state'));
+
+export function cachePath(config, local) {
+  if (!/^[a-z0-9][a-z0-9-]{1,61}[a-z0-9]$/.test(config.bucket)) throw new Error('Invalid R2 bucket name in pod.config.json.');
+  const namespace = local ? 'local-' + createHash('sha256').update(persistence).digest('hex').slice(0, 16) : 'remote';
+  return join(stateDir, namespace, config.bucket, 'episodes.json');
+}
 
 export function wrangler(args, { logLevel = 'error', cfToken, ...options } = {}) {
   const env = {

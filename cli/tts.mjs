@@ -92,7 +92,7 @@ export function geminiPayload(chapter, model = 'gemini-3.8-flash-tts', pronuncia
   };
 }
 
-export async function geminiAudio(chapter, { model, apiKey, pronunciations, fetcher = fetch }) {
+export async function geminiAudio(chapter, { model, apiKey, pronunciations, signal, onUsage, fetcher = fetch }) {
   let response;
   try {
     response = await fetcher(
@@ -101,7 +101,7 @@ export async function geminiAudio(chapter, { model, apiKey, pronunciations, fetc
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body: JSON.stringify(geminiPayload(chapter, model, pronunciations)),
-        signal: AbortSignal.timeout(180_000),
+        signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(180_000)]) : AbortSignal.timeout(180_000),
       },
     );
   } catch {
@@ -113,6 +113,7 @@ export async function geminiAudio(chapter, { model, apiKey, pronunciations, fetc
     throw new Error(`Gemini TTS returned HTTP ${response.status} for "${chapter.title}" (model ${model}).`);
   }
   const result = await response.json();
+  await onUsage?.(result.usageMetadata);
   const parts = (result.candidates?.[0]?.content?.parts ?? [])
     .map((part) => part.inlineData).filter((part) => part?.data);
   if (!parts.length) throw new Error(`Gemini returned no audio for "${chapter.title}".`);
@@ -131,12 +132,12 @@ export async function geminiAudio(chapter, { model, apiKey, pronunciations, fetc
 export async function synthesize(chapter, file, options, index) {
   if (options.backend === 'mock') {
     const words = chapter.script.split(/\s+/).length;
-    const duration = Math.max(1.5, Math.min(5, words / 40));
+    const duration = options.mockDuration ?? Math.max(1.5, Math.min(5, words / 40));
     await run('ffmpeg', [
       '-nostdin', '-v', 'error', '-f', 'lavfi',
       '-i', `sine=frequency=${220 + (index % 30) * 47}:sample_rate=${sampleRate}:duration=${duration}`,
       '-af', 'afade=d=0.03,areverse,afade=d=0.03,areverse', '-c:a', 'pcm_s16le', file,
-    ]);
+    ], { signal: options.signal });
     return;
   }
   if (options.backend === 'gemini-api') {

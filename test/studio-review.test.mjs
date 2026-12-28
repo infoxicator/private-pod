@@ -33,7 +33,7 @@ async function resultOf(studio, id = 'main') {
 test('round-one script structure fails the editorial pass and clean dialogue passes', async () => {
   const fixture = JSON.parse(await readFile(new URL('./fixtures/studio-first-draft.json', import.meta.url), 'utf8'));
   const report = validateDialogue(fixture, ['Sophie', 'Mark']);
-  assert.match(report.issues.join(' '), /one approved speaker/);
+  assert.match(report.issues.join(' '), /speaker on their own line/);
   assert.match(report.issues.join(' '), /both hosts/);
   assert.match(report.issues.join(' '), /ISO dates/);
   assert.equal(chapterTitle(fixture.segments[1].title), 'Headline Updates This Month');
@@ -205,7 +205,10 @@ test('live-shaped episode makes a single grounded request, rewrites before voici
       const isSearch = Boolean(body.tools?.some((entry) => entry.googleSearch));
       attempts.push({ body, isSearch });
       const output = isSearch ? 'Focus on common notes, shared ownership and upkeep.'
-        : JSON.stringify(attempts.length === 2 ? invalid : draft);
+        : JSON.stringify(attempts.length === 2 ? {
+          ...invalid, takeaways: draft.takeaways, segments: invalid.segments.slice(0, 3).map((segment, index) =>
+            index === 1 ? { ...segment, dialogue: 'Jordan: This line has an unapproved speaker and requires a repair.' } : segment),
+        } : { segments: draft.segments.map((segment, index) => ({ ...segment, index })) });
       return Response.json({
         candidates: [{ content: { parts: [{ text: output }] }, finishReason: 'STOP',
           groundingMetadata: isSearch ? { webSearchQueries: ['shared notes', 'shared ownership'] } : undefined }],
@@ -227,7 +230,8 @@ test('live-shaped episode makes a single grounded request, rewrites before voici
   assert.equal(view.jobs[slug].status, 'ready', view.jobs[slug].error);
   assert.equal(attempts.filter(({ isSearch }) => isSearch).length, 1);
   assert.equal(attempts.length, 3);
-  assert.match(JSON.stringify(attempts.at(-1).body.contents), /Rewrite the previous draft/);
+  assert.match(JSON.stringify(attempts.at(-1).body.contents), /targets/);
+  assert.equal(attempts.at(-1).body.generationConfig.thinkingConfig.thinkingLevel, 'LOW');
   assert.equal(voiceCalls.length, 3);
   const ep = view.creations.find((entry) => entry.slug === slug);
   assert.equal(ep.chapters[0].title, 'Opening');

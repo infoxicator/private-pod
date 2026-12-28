@@ -57,3 +57,14 @@ export function json(value) {
 export async function readJson(path) {
   return JSON.parse(await readFile(path, 'utf8'));
 }
+
+export function redact(message) {
+  let safe = String(message)
+    .replace(/[a-f0-9]{64}/gi, '[redacted]')
+    .replace(/\bcfat_[A-Za-z0-9_-]+/g, '[redacted]')
+    .replace(/\bkody_at_[A-Za-z0-9_-]+/g, '[redacted]');
+  for (const secret of [process.env.GEMINI_API_KEY, process.env.PODCAST_TOKEN, process.env.CLOUDFLARE_API_TOKEN, process.env.KODY_API_TOKEN]) {
+    if (secret) safe = safe.replaceAll(secret, '[redacted]');
+  }
+  return safe;
+}

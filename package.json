@@ -11,5 +11,12 @@
     "check": "npm run check --workspace worker",
     "install-cli": "node ./bin/install-cli.mjs"
   },
-  "dependencies": { "marked": "^18.4.2" }
+  "dependencies": {
+    "@modelcontextprotocol/server": "^2.6.0",
+    "marked": "^18.4.2",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.6.0"
+  }
 }

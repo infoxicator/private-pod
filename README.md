@@ -198,6 +198,34 @@ Routines use the selected local days, time and time zone. Studio catches up the 
 
 **Privacy.** Live mode sends relevant conversation, attachments, research and scripts to Google. Studio keeps written feedback local and translates supported preferences into recording directions. Kody is queried when you include the bot inbox. Apple receives show searches, and Studio reads metadata from the selected public feed. Cloudflare receives the finished audio, episode metadata and notes when you add an episode to the private feed. The browser receives neither service keys nor the feed token. On macOS, **Copy private feed link** writes the URL directly to the system clipboard.
 
+## MCP Server for Your Agents
+
+Let an agent write the script and render it several ways. The agent does the research and writing. The server checks the script, voices it, mixes the music and publishes it to your private feed when you ask.
+
+```sh
+# Claude Code
+claude mcp add --scope user private-pod -- node /absolute/path/to/private-pod/bin/pod.mjs mcp
+
+# Codex
+codex mcp add private-pod -- node /absolute/path/to/private-pod/bin/pod.mjs mcp
+```
+
+Any other MCP client that starts local servers can run the same command. Add `--mock` to try it with test tones and no publishing. It uses the same Gemini key, Cloudflare login and feed token as the CLI.
+
+| Tool | What it does |
+| --- | --- |
+| `get_format_guide` | Returns the formats (`daily`, `deep-dive`, `travel-guide`, `follow-up`, `show-inspired`, `custom`), hosts and writing rules. |
+| `save_script` | Checks and saves the agent's script. Returns its length, cost per variation and style suggestions. |
+| `render_variations` | Renders up to six named versions with different hosts, voices, delivery or music. |
+| `check_variations` | Reports progress, then the MP3 path, length, chapters and cost. |
+| `list_library` | Lists saved scripts, their variations and published episodes. |
+| `get_episode` | Reads a saved script or a published episode's notes, for edits and follow-ups. |
+| `publish_episode` | Adds one variation to the live feed. An existing episode is replaced only with `replace: true`. |
+
+For example: *"Make a deep dive on durable objects. Give me the original, a calm late-night version and one with Mark instead of Claire."*
+
+Renders run one at a time in the background while the agent stays connected. If it disconnects, rendering the same variation again continues from the finished voices. A segment is voiced again only when its words, hosts, voices or delivery change, so a new music mix is free. Scripts and audio are kept in `POD_STATE_DIR/mcp` (default `.pod-state/mcp`). They do not appear in Pod Studio.
+
 ## Move to a Custom Domain
 
 Once your domain is on Cloudflare, set `"workers_dev": false` in [worker/wrangler.jsonc](worker/wrangler.jsonc) and add:
@@ -219,6 +247,7 @@ Then run `pod init --deploy --base-url https://pod.yourdomain.com` and subscribe
 | `pod publish --title <t> --audio <file.mp3> [--chapters <json>] [--notes <md>] [--slug <s>]` | Uploads audio/chapters to R2 and refreshes `feed.xml` (safe revision publishing on same-slug updates). |
 | `pod daily [--date YYYY-MM-DD] [--cast bots\|uk\|us] [--force] [--dry-run]` | Pulls today's Kody drops/draft, renders, publishes, and records episode history. |
 | `pod inbox [--date YYYY-MM-DD] [--json]` | Inspects today's bot drops and custom draft in Kody. |
+| `pod mcp [--mock]` | Starts the MCP server for agents over stdio. |
 | `pod list [--local] [--cached]` | Lists published episodes from R2 (or local cache). |
 | `pod delete <slug>` | Removes an episode and updates `feed.xml`. |
 | `pod set-cover <image.jpg>` | Uploads square 1400×1400 cover artwork and refreshes `feed.xml`. |

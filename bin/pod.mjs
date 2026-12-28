@@ -9,12 +9,16 @@ import { durationLabel } from '../cli/feed.mjs';
 import { cachePath, createStorage, persistence, provisionBucket, wrangler } from '../cli/r2.mjs';
 import { renderEpisode, resolveMusic } from '../cli/render.mjs';
 import { loadSegments, parseCast } from '../cli/segments.mjs';
-import { json, run } from '../cli/system.mjs';
+import { json, redact, run } from '../cli/system.mjs';
 
 const commands = {
   studio: {
     usage: 'pod studio [--port 4321] [--no-open] [--mock] [--run-due | --install-schedule | --uninstall-schedule]',
     flags: { port: 'string', 'no-open': 'boolean', mock: 'boolean', 'run-due': 'boolean', 'install-schedule': 'boolean', 'uninstall-schedule': 'boolean' },
+  },
+  mcp: {
+    usage: 'pod mcp [--mock]',
+    flags: { mock: 'boolean' },
   },
   init: {
     usage: 'pod init [--base-url <origin>] [--rotate] [--deploy]',
@@ -209,6 +213,7 @@ async function main(args) {
 
   const config = await readConfig();
   if (command === 'studio') return (await import('../cli/studio/index.mjs')).runStudio(config, flags);
+  if (command === 'mcp') return (await import('../cli/mcp/server.mjs')).runMcp(config, flags);
   if (command === 'render') return render(config, flags);
   if (command === 'dev') return dev(config);
   if (command === 'inbox') {
@@ -377,13 +382,6 @@ async function main(args) {
 }
 
 main(process.argv.slice(2)).catch((error) => {
-  let message = error.message
-    .replace(/[a-f0-9]{64}/gi, '[redacted]')
-    .replace(/\bcfat_[A-Za-z0-9_-]+/g, '[redacted]')
-    .replace(/\bkody_at_[A-Za-z0-9_-]+/g, '[redacted]');
-  for (const secret of [process.env.GEMINI_API_KEY, process.env.PODCAST_TOKEN, process.env.CLOUDFLARE_API_TOKEN, process.env.KODY_API_TOKEN]) {
-    if (secret) message = message.replaceAll(secret, '[redacted]');
-  }
-  console.error(`pod: ${message}`);
+  console.error(`pod: ${redact(error.message)}`);
   process.exitCode = 1;
 });

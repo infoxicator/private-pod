@@ -1,14 +1,13 @@
-import { join } from 'node:path';
 import { McpServer } from '@modelcontextprotocol/server';
-import { serveStdio } from '@modelcontextprotocol/server/stdio';
+import type { ToolAnnotations } from '@modelcontextprotocol/server';
 import { z } from 'zod';
-import { stateDir } from '../config.mjs';
-import { redact } from '../system.mjs';
+import { redact } from '../../cli/system.mjs';
 import { formatGuide, formats } from './formats.mjs';
-import { makeScripts } from './scripts.mjs';
+import type { Scripts } from './scripts.ts';
 
 const id = z.string().regex(/^[a-z0-9][a-z0-9_-]{0,99}$/);
 const hostName = z.string().regex(/^[A-Za-z]{1,40}$/, 'Use a single name with letters only.');
+const format = z.enum(Object.keys(formats) as [string, ...string[]]);
 const segment = z.object({
   title: z.string().min(1).max(66).describe('Short chapter title shown in podcast apps.'),
   dialogue: z.string().min(1).max(12000).describe('One turn per line, as `Name [cue]: words`. At most two hosts.'),
@@ -24,30 +23,34 @@ const variation = z.object({
   music: z.boolean().optional().describe('Default true.'),
 });
 
-export function podServer({ config, scripts, mock }) {
-  const server = new McpServer({ name: 'private-pod', version: '1.0.0' }, {
+export function podServer({ config, showBible, scripts, mock }: { config: any; showBible: string; scripts: Scripts; mock: boolean }) {
+  const server = new McpServer({ name: 'private-pod', title: 'Private Pod', version: '2.0.0' }, {
     instructions: 'Make podcast episodes for a private feed. You write the script and this server voices, mixes and publishes it. ' +
       'Call get_format_guide, then save_script, then render_variations with one or more variations, then check_variations until they are ready. ' +
-      'Voicing costs money, so render only what was asked for. Publish only when the user asked for the episode to go on their feed.' +
-      (mock ? ' This is mock mode: audio is test tones and nothing is published.' : ''),
+      'Give the user the audio links. Voicing costs money, so render only what was asked for. ' +
+      'Publish only when the user asked for the episode to go on their feed.' + (mock ? ' This is mock mode: audio is test tones.' : ''),
   });
-  const tool = (name, description, inputSchema, annotations, run) =>
-    server.registerTool(name, { description, inputSchema: z.object(inputSchema), annotations }, async (input, context) => {
+
+  function tool<Shape extends z.ZodRawShape>(name: string, description: string, shape: Shape, annotations: ToolAnnotations,
+    run: (input: z.infer<z.ZodObject<Shape>>, signal?: AbortSignal) => unknown) {
+    server.registerTool(name, { description, inputSchema: z.object(shape) as z.ZodObject, annotations }, async (input, context) => {
       try {
-        return { content: [{ type: 'text', text: JSON.stringify(await run(input, context), null, 1) }] };
+        const result = await run(input as z.infer<z.ZodObject<Shape>>, context.mcpReq?.signal);
+        return { content: [{ type: 'text' as const, text: JSON.stringify(result, null, 1) }] };
       } catch (error) {
-        return { isError: true, content: [{ type: 'text', text: redact(error.message) }] };
+        return { isError: true, content: [{ type: 'text' as const, text: redact((error as Error).message) }] };
       }
     });
+  }
 
   tool('get_format_guide', 'Read this before writing a script. Returns the podcast formats (daily, deep-dive, travel-guide, follow-up, show-inspired, custom), hosts, writing rules and the variation options.',
-    { format: z.enum(Object.keys(formats)).optional().describe('Leave out to see every format.') },
-    { readOnlyHint: true, openWorldHint: false }, ({ format }) => formatGuide(config, format));
+    { format: format.optional().describe('Leave out to see every format.') },
+    { readOnlyHint: true, openWorldHint: false }, ({ format: name }) => formatGuide(config, showBible, name));
 
   tool('save_script', 'Save a podcast script you have written, or replace a saved one by passing script_id. Checks that it can be voiced and returns style suggestions, length and cost. Free.',
     {
       script_id: id.optional().describe('Only to replace a saved script. Existing audio is kept.'),
-      format: z.enum(Object.keys(formats)),
+      format,
       title: z.string().min(1).max(180),
       summary: z.string().min(1).max(700).describe('One or two sentences for the podcast app.'),
       notes: z.string().max(20000).optional().describe('Markdown show notes with takeaways and source links.'),
@@ -61,19 +64,19 @@ export function podServer({ config, scripts, mock }) {
       script_id: script, variations: await scripts.render(script, variations),
     }));
 
-  tool('check_variations', 'See render progress. Returns the audio file path, length, chapters and cost of each ready variation.',
+  tool('check_variations', 'See render progress. Returns a playable link, length, chapters and cost for each ready variation. Links last a week; call this again for new ones.',
     { script_id: id, names: z.array(id).max(20).optional(), wait_seconds: z.number().int().min(0).max(45).default(0).describe('Wait up to this long for renders to finish.') },
-    { readOnlyHint: true, openWorldHint: false }, async ({ script_id: script, names, wait_seconds: wait }, context) => ({
-      script_id: script, variations: await scripts.check(script, names, wait, context?.mcpReq?.signal),
+    { readOnlyHint: true, openWorldHint: false }, async ({ script_id: script, names, wait_seconds: wait }, signal) => ({
+      script_id: script, variations: await scripts.check(script, names, wait, signal),
     }));
 
   tool('list_library', 'List saved scripts with their variations, and episodes already on the private feed.',
     { limit: z.number().int().min(1).max(100).default(20) },
-    { readOnlyHint: true, openWorldHint: true }, ({ limit }) => scripts.list(limit));
+    { readOnlyHint: true, openWorldHint: false }, ({ limit }) => scripts.list(limit));
 
   tool('get_episode', 'Read a saved script, or the notes and chapters of a published episode. Use it for follow-ups and edits.',
     { id: id.describe('A script_id or a published slug.') },
-    { readOnlyHint: true, openWorldHint: true }, ({ id: wanted }) => scripts.get(wanted));
+    { readOnlyHint: true, openWorldHint: false }, ({ id: wanted }) => scripts.get(wanted));
 
   tool('publish_episode', 'Add a ready variation to the user’s live podcast feed. It appears in their podcast app. Use only when the user asked for it to be published.',
     {
@@ -85,14 +88,4 @@ export function podServer({ config, scripts, mock }) {
     { readOnlyHint: false, destructiveHint: true, openWorldHint: true }, (input) => scripts.publish(input));
 
   return server;
-}
-
-export async function runMcp(config, { mock = false } = {}) {
-  const scripts = makeScripts({ dir: join(stateDir, 'mcp', mock ? 'mock' : 'live'), config, mock });
-  // Stdout carries the protocol, so anything else must go to stderr.
-  serveStdio(() => podServer({ config, scripts, mock }), { onerror: (error) => console.error(`pod mcp: ${redact(error.message)}`) });
-  let closing;
-  const stop = () => closing ??= scripts.close().finally(() => process.exit(0));
-  process.stdin.once('end', stop).once('close', stop);
-  process.once('SIGINT', stop).once('SIGTERM', stop);
 }

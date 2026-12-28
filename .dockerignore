@@ -1,0 +1,9 @@
+*
+!package.json
+!package-lock.json
+!pod.config.json
+!cli
+!assets/music
+!worker/package.json
+!mcp/package.json
+!mcp/container/server.mjs

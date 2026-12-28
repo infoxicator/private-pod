@@ -1,4 +1,4 @@
-import { showVoice } from '../studio/editorial.mjs';
+import { voiceGuide } from '../../cli/studio/editorial.mjs';
 
 export const formats = {
   daily: {
@@ -39,7 +39,7 @@ export const formats = {
   },
 };
 
-export async function formatGuide(config, name) {
+export function formatGuide(config, showBible, name) {
   const listener = config.studio?.listener || config.author?.split(/\s+/)[0];
   const presets = Object.values(config.casts ?? {}).flatMap((cast) => cast.split(',').map((pair) => pair.split('=')));
   return {
@@ -53,7 +53,7 @@ export async function formatGuide(config, name) {
       'Links, versions and code belong in the notes, never in dialogue.',
       'Only state facts you have checked, and link their sources in the notes.',
     ],
-    writing_style: await showVoice(listener),
+    writing_style: voiceGuide(showBible, listener),
     default_delivery: config.style,
     variations: {
       what: 'One saved script can be rendered several ways. Name each variation and change any of these.',

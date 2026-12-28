@@ -200,31 +200,43 @@ Routines use the selected local days, time and time zone. Studio catches up the 
 
 ## MCP Server for Your Agents
 
-Let an agent write the script and render it several ways. The agent does the research and writing. The server checks the script, voices it, mixes the music and publishes it to your private feed when you ask.
+A remote MCP server on Cloudflare. An agent anywhere writes the script, and the server checks it, voices it, mixes the music and publishes it to your private feed when you ask. It uses the [MCP TypeScript SDK](https://github.com/modelcontextprotocol/typescript-sdk) v2 over Streamable HTTP.
+
+**Connect an agent.** In Claude, ChatGPT or any client that supports OAuth, add `https://infoxicator-pod-mcp.mcp-events.workers.dev/mcp` as a custom connector. Your browser opens once and asks for the access key. From a terminal:
 
 ```sh
-# Claude Code
-claude mcp add --scope user private-pod -- node /absolute/path/to/private-pod/bin/pod.mjs mcp
-
-# Codex
-codex mcp add private-pod -- node /absolute/path/to/private-pod/bin/pod.mjs mcp
+claude mcp add --transport http --scope user private-pod https://infoxicator-pod-mcp.mcp-events.workers.dev/mcp
+codex mcp add private-pod --url https://infoxicator-pod-mcp.mcp-events.workers.dev/mcp
 ```
 
-Any other MCP client that starts local servers can run the same command. Add `--mock` to try it with test tones and no publishing. It uses the same Gemini key, Cloudflare login and feed token as the CLI.
+Agents without a browser can send the access key as `Authorization: Bearer <key>`. Anyone with that key can spend your Gemini credit and publish to your feed, so treat it like a password.
 
 | Tool | What it does |
 | --- | --- |
 | `get_format_guide` | Returns the formats (`daily`, `deep-dive`, `travel-guide`, `follow-up`, `show-inspired`, `custom`), hosts and writing rules. |
 | `save_script` | Checks and saves the agent's script. Returns its length, cost per variation and style suggestions. |
 | `render_variations` | Renders up to six named versions with different hosts, voices, delivery or music. |
-| `check_variations` | Reports progress, then the MP3 path, length, chapters and cost. |
+| `check_variations` | Reports progress, then a playable link, length, chapters and cost. Links last a week. |
 | `list_library` | Lists saved scripts, their variations and published episodes. |
 | `get_episode` | Reads a saved script or a published episode's notes, for edits and follow-ups. |
 | `publish_episode` | Adds one variation to the live feed. An existing episode is replaced only with `replace: true`. |
 
 For example: *"Make a deep dive on durable objects. Give me the original, a calm late-night version and one with Mark instead of Claire."*
 
-Renders run one at a time in the background while the agent stays connected. If it disconnects, rendering the same variation again continues from the finished voices. A segment is voiced again only when its words, hosts, voices or delivery change, so a new music mix is free. Scripts and audio are kept in `POD_STATE_DIR/mcp` (default `.pod-state/mcp`). They do not appear in Pod Studio.
+**How it works.** The [Worker](mcp/src/index.ts) is separate from the one that serves your feed. A Workflow runs each render, so it finishes even if the agent disconnects, and a small container runs FFmpeg with the same mixing code as the CLI. Scripts, voices and audio are kept under `mcp/` in the podcast bucket. A segment is voiced again only when its words, hosts, voices or delivery change.
+
+**Deploy it.** You need Docker running and a Cloudflare plan with Containers. Set `PUBLIC_URL` in [mcp/wrangler.jsonc](mcp/wrangler.jsonc) to your own address first.
+
+```sh
+cd mcp
+npx wrangler deploy
+openssl rand -base64 32 | tr '+/' '-_' | tr -d '=\n' | npx wrangler secret put MCP_ACCESS_KEY  # save your own copy too
+npx wrangler secret put GEMINI_API_KEY
+```
+
+Change `MCP_ACCESS_KEY` to stop old keys and audio links working. Agents that signed in through the browser stay connected until you delete the `OAUTH_KV` entries.
+
+**Try it locally.** Copy `mcp/.dev.vars.example` to `mcp/.dev.vars`, then run `npm run dev -w mcp`. It uses test tones and local storage. `MCP_ACCESS_KEY=... node mcp/smoke.mjs [origin]` checks a running server from end to end.
 
 ## Move to a Custom Domain
 
@@ -247,7 +259,6 @@ Then run `pod init --deploy --base-url https://pod.yourdomain.com` and subscribe
 | `pod publish --title <t> --audio <file.mp3> [--chapters <json>] [--notes <md>] [--slug <s>]` | Uploads audio/chapters to R2 and refreshes `feed.xml` (safe revision publishing on same-slug updates). |
 | `pod daily [--date YYYY-MM-DD] [--cast bots\|uk\|us] [--force] [--dry-run]` | Pulls today's Kody drops/draft, renders, publishes, and records episode history. |
 | `pod inbox [--date YYYY-MM-DD] [--json]` | Inspects today's bot drops and custom draft in Kody. |
-| `pod mcp [--mock]` | Starts the MCP server for agents over stdio. |
 | `pod list [--local] [--cached]` | Lists published episodes from R2 (or local cache). |
 | `pod delete <slug>` | Removes an episode and updates `feed.xml`. |
 | `pod set-cover <image.jpg>` | Uploads square 1400×1400 cover artwork and refreshes `feed.xml`. |

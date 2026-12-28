@@ -16,10 +16,6 @@ const commands = {
     usage: 'pod studio [--port 4321] [--no-open] [--mock] [--run-due | --install-schedule | --uninstall-schedule]',
     flags: { port: 'string', 'no-open': 'boolean', mock: 'boolean', 'run-due': 'boolean', 'install-schedule': 'boolean', 'uninstall-schedule': 'boolean' },
   },
-  mcp: {
-    usage: 'pod mcp [--mock]',
-    flags: { mock: 'boolean' },
-  },
   init: {
     usage: 'pod init [--base-url <origin>] [--rotate] [--deploy]',
     flags: { 'base-url': 'string', rotate: 'boolean', deploy: 'boolean' },
@@ -213,7 +209,6 @@ async function main(args) {
 
   const config = await readConfig();
   if (command === 'studio') return (await import('../cli/studio/index.mjs')).runStudio(config, flags);
-  if (command === 'mcp') return (await import('../cli/mcp/server.mjs')).runMcp(config, flags);
   if (command === 'render') return render(config, flags);
   if (command === 'dev') return dev(config);
   if (command === 'inbox') {

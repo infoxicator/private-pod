@@ -15,7 +15,10 @@ export function chapterTitle(value) {
 }
 
 export async function showVoice(listener) {
-  const source = await readFile(join(root, 'shows', 'daily', 'format.md'), 'utf8');
+  return voiceGuide(await readFile(join(root, 'shows', 'daily', 'format.md'), 'utf8'), listener);
+}
+
+export function voiceGuide(source, listener) {
   const writingSection = source.split(/^## 4\..*$/m)[1]?.split(/^## 5\./m)[0]?.trim() ?? '';
   return [
     writingSection.replaceAll(/\bRuben\b/g, listener || 'the listener'),

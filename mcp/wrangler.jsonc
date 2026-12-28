@@ -1,0 +1,28 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  "name": "infoxicator-pod-mcp",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-01",
+  // The second flag keeps OAuth client metadata lookups on the public internet.
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "workers_dev": true,
+  "preview_urls": false,
+  "observability": { "enabled": false },
+  "vars": {
+    // Must match the address agents connect to. Tokens are bound to it.
+    "PUBLIC_URL": "https://infoxicator-pod-mcp.mcp-events.workers.dev",
+    "MOCK_TTS": "false"
+  },
+  "rules": [{ "type": "Text", "globs": ["**/*.md"], "fallthrough": true }],
+  "r2_buckets": [{ "binding": "POD_BUCKET", "bucket_name": "infoxicator-private-podcast" }],
+  // Wrangler creates this namespace on the first deploy.
+  "kv_namespaces": [{ "binding": "OAUTH_KV" }],
+  "workflows": [{ "binding": "RENDERS", "name": "infoxicator-pod-renders", "class_name": "RenderWorkflow" }],
+  "durable_objects": { "bindings": [{ "name": "MIXER", "class_name": "Mixer" }] },
+  "exports": { "Mixer": { "type": "durable-object", "storage": "sqlite" } },
+  "containers": [{
+    "class_name": "Mixer",
+    "scheduling_policy": "durable_object",
+    "images": { "mixer": { "dockerfile": "./container/Dockerfile", "build_context": ".." } }
+  }]
+}

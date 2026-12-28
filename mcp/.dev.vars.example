@@ -1,0 +1,4 @@
+PUBLIC_URL=http://localhost:8788
+MOCK_TTS=true
+GEMINI_API_KEY=unused-in-mock-mode
+MCP_ACCESS_KEY=local-development-key-0123456789abcdef

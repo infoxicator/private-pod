@@ -3,20 +3,22 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "bin": { "pod": "./bin/pod.mjs" },
-  "workspaces": ["worker"],
-  "engines": { "node": ">=22.19.0" },
+  "bin": {
+    "pod": "./bin/pod.mjs"
+  },
+  "workspaces": [
+    "worker",
+    "mcp"
+  ],
+  "engines": {
+    "node": ">=22.19.0"
+  },
   "scripts": {
     "test": "node --experimental-strip-types --test",
-    "check": "npm run check --workspace worker",
+    "check": "npm run check --workspaces",
     "install-cli": "node ./bin/install-cli.mjs"
   },
   "dependencies": {
-    "@modelcontextprotocol/server": "^2.6.0",
-    "marked": "^18.4.2",
-    "zod": "^4.6.7"
-  },
-  "devDependencies": {
-    "@modelcontextprotocol/client": "^2.6.0"
+    "marked": "^18.4.2"
   }
 }

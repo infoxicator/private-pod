@@ -1,0 +1,21 @@
+{
+  "summary": "Round-one segment structure with specific releases and incidents redacted.",
+  "segments": [
+    {
+      "title": "0:00-0:30: Intro and December's Focus",
+      "dialogue": "Sophie: Welcome to our 27 December 2026 practical briefing on the open interoperability standard, which connects apps to external tools, data, prompts, and several other parts of a fast-changing software ecosystem. Mark: With over five billion official SDK downloads across seven different product families, December brings no core spec release. Instead, it brings maturing extensions, enterprise connectivity going generally available, and a sharp wake-up call."
+    },
+    {
+      "title": "0:30-1:45: Headline Updates This Month (Mark & Sophie)",
+      "dialogue": "Mark: On governance, the core spec remains 2026-07-28 under a new twice-yearly March and September release cycle. The soft freeze for 2027-03-30 hits on 15 January 2027, though zero proposals are locked as final yet. Sophie: Tooling moved briskly. One SDK 2.6.0 added experimental events, asynchronous tasks, and declarative wiring. Another SDK 1.0 reached tier 1 with support for new models, whilst a third 2.4.1 added telemetry error marking. Mark: Then came the wider ecosystem: 9.5, 36 changes, 10.0, and three separate launches."
+    },
+    {
+      "title": "1:45-2:40: Why It Matters for Builders",
+      "dialogue": "Sophie: Both changes remain experimental on the 2026-07-28 specification, and several integrations require upgrading clients before servers. Declarative features also point towards loading specialised instructions on demand rather than bloating prompts, whilst the newer release added bounded decoding, capped lists, namespace support, and better observability defaults for administrators. Mark: Reliability is the biggest takeaway, especially for builders who want to distinguish slow tools from slow model inference."
+    },
+    {
+      "title": "2:40-3:00: One Practical Takeaway and Wrap-Up",
+      "dialogue": "Sophie: Before January, make time to revisit the tools your team has adopted and compare their documented defaults, support plans, compatibility, telemetry, integration status and release schedules before the next soft freeze arrives on 15 January 2027. Thanks for listening."
+    }
+  ]
+}

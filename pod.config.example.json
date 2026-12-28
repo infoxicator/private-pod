@@ -23,7 +23,9 @@
   "ttsModel": "gemini-3.8-flash-tts",
   "studio": {
     "listener": "Your First Name",
-    "model": "gemini-4-neon"
+    "model": "gemini-4-neon",
+    "timeZone": "Europe/London",
+    "maxSearchQueries": 6
   },
   "keychainService": "com.example.private-pod",
   "kody": {

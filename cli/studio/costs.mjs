@@ -1,0 +1,37 @@
+const currentRate = {
+  'gemini-4-neon': [3, 15, 0.15],
+  'gemini-2.5-flash-preview-tts': [0.5, 10, 0.5],
+  'gemini-2.5-pro-preview-tts': [1, 20, 1],
+};
+const searchRate = 0.014;
+
+export function searchLimit(config) {
+  const value = config.studio?.maxSearchQueries;
+  return Number.isInteger(value) ? Math.max(0, Math.min(20, value)) : 6;
+}
+export const introductoryTts = (model, date = Date.now()) => model === 'gemini-3.8-flash-tts' && date < Date.UTC(2027, 0, 1);
+
+export function tokenPrice(config, row) {
+  const rates = config.studio?.prices?.[row.model] ?? (row.model === 'gemini-3.8-flash-tts'
+    ? (row.introductoryTts ? [0.5, 9, 0.5] : [1, 18, 1]) : currentRate[row.model]);
+  if (!Array.isArray(rates) || rates.length !== 3 || rates.some((n) => !Number.isFinite(n) || n < 0)) return null;
+  return ((row.input - row.cached) * rates[0] + row.output * rates[1] + row.cached * rates[2]) / 1_000_000;
+}
+
+export function usageCost(config, rows = []) {
+  const searches = rows.reduce((sum, row) => sum + row.searches, 0);
+  const tokens = rows.reduce((sum, row) => sum + (tokenPrice(config, row) ?? 0), 0);
+  return { tokens, searches, searchUsd: searches * searchRate, usd: tokens + searches * searchRate,
+    unknownRate: rows.some((row) => tokenPrice(config, row) === null && (row.input || row.output)) };
+}
+
+export function planCost(config, minutes, mock, maxSearches = searchLimit(config)) {
+  if (mock) return { usd: 0, searches: maxSearches };
+  const model = config.studio?.model || 'gemini-4-neon';
+  const ttsModel = config.ttsModel;
+  return usageCost(config, [
+    { model, input: 3200 + minutes * 400, output: 1800 + minutes * 400, cached: 0, searches: maxSearches },
+    { model: ttsModel, introductoryTts: introductoryTts(ttsModel),
+      input: Math.ceil(minutes * 240), output: minutes * 60 * 25, cached: 0, searches: 0 },
+  ]);
+}

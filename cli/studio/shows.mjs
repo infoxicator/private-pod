@@ -20,7 +20,7 @@ export function publicAddress(address) {
     : family === 6 && globalV6.check(address, 'ipv6') && !reserved.check(address, 'ipv6');
 }
 
-async function externalText(input, signal) {
+export async function externalText(input, signal, { maxBytes = 5_000_000, preview = false } = {}) {
   let current = input;
   for (let redirects = 0; redirects < 5; redirects++) {
     const safe = publicLink(current);
@@ -28,9 +28,10 @@ async function externalText(input, signal) {
     const url = new URL(safe);
     if (url.port) throw new Error('Use a public podcast link on its standard port.');
     const hostname = url.hostname.replace(/^\[|\]$/g, '');
+    signal?.throwIfAborted();
     const addresses = isIP(hostname)
       ? [{ address: hostname, family: isIP(hostname) }]
-      : await lookup(hostname, { all: true }).catch(() => []);
+      : await raceLookup(hostname, signal);
     if (!addresses.length || addresses.some(({ address }) => !publicAddress(address))) {
       throw new Error('Studio can only open public podcast links.');
     }
@@ -40,7 +41,9 @@ async function externalText(input, signal) {
       const req = request(url, {
         signal, agent: false, autoSelectFamily: false,
         lookup: (_host, _opts, cb) => cb(null, chosen.address, chosen.family),
-        headers: { accept: 'application/json, application/rss+xml, application/xml, text/xml, text/html' },
+        headers: { accept: preview ? 'text/html, text/plain, application/rss+xml, application/xml' :
+          'application/json, application/rss+xml, application/xml, text/xml, text/html',
+          ...(preview ? { range: `bytes=0-${maxBytes - 1}` } : {}) },
       }, resolve);
       req.on('error', reject).end();
     });
@@ -49,7 +52,7 @@ async function externalText(input, signal) {
       res.destroy();
       continue;
     }
-    if (res.statusCode !== 200) {
+    if (res.statusCode !== 200 && (!preview || res.statusCode !== 206)) {
       res.destroy();
       throw new Error('The podcast service could not return that show.');
     }
@@ -57,7 +60,11 @@ async function externalText(input, signal) {
     let size = 0;
     for await (const chunk of res) {
       size += chunk.length;
-      if (size > 5_000_000) {
+      if (size > maxBytes) {
+        if (preview) {
+          chunks.push(chunk.subarray(0, maxBytes - (size - chunk.length)));
+          break;
+        }
         res.destroy();
         throw new Error('This podcast feed is too large to read.');
       }
@@ -68,7 +75,18 @@ async function externalText(input, signal) {
   throw new Error('The show link redirects too many times.');
 }
 
-function plain(value) {
+async function raceLookup(hostname, signal) {
+  if (!signal) return lookup(hostname, { all: true }).catch(() => []);
+  const abort = Promise.withResolvers();
+  const stop = () => abort.reject(signal.reason);
+  signal.addEventListener('abort', stop, { once: true });
+  try {
+    signal.throwIfAborted();
+    return await Promise.race([lookup(hostname, { all: true }).catch(() => []), abort.promise]);
+  } finally { signal.removeEventListener('abort', stop); }
+}
+
+export function plain(value) {
   const entities = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ' };
   return value.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]*>/g, ' ')
     .replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (all, entity) => {
@@ -80,7 +98,7 @@ function plain(value) {
     }).replace(/\s+/g, ' ').trim();
 }
 
-function tag(xml, name) {
+export function tag(xml, name) {
   return plain(new RegExp(`<${name}(?:\\s[^>]*)?>([\\s\\S]*?)<\\/${name}>`, 'i').exec(xml)?.[1] ?? '');
 }
 
@@ -99,6 +117,10 @@ export function readShow(xml, url) {
 }
 
 export async function searchShows(query, { mock, signal }) {
+  if (publicLink(query)) {
+    const show = await showDetails(query, { mock, signal });
+    return [{ title: show.title, author: mock ? 'Mock podcast' : 'Public show', url: show.url }];
+  }
   if (mock) return [
     { title: query + ' · Desk Notes', author: 'Mock podcast', url: 'https://example.com/desk-notes.xml' },
     { title: query + ' · The Long Read', author: 'Mock podcast', url: 'https://example.com/long-read.xml' },

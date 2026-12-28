@@ -40,6 +40,15 @@ export function createStorage(bucket, local, cfToken) {
         throw error;
       }
     },
+    async download(key, path) {
+      try {
+        await object('get', key, ['--file', resolve(path)]);
+        return true;
+      } catch (error) {
+        if (missing(error)) return false;
+        throw error;
+      }
+    },
     async put(key, data, type, file = false) {
       const args = file ? ['--file', resolve(data)] : ['--pipe'];
       await object('put', key, [...args, '--content-type', type, '--force'], file ? {} : { input: data });

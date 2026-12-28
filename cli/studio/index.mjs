@@ -8,17 +8,13 @@ import { openStore, now, withStudioLock } from './store.mjs';
 import { makeGemini } from './gemini.mjs';
 import { makeEpisodes, clean, planOf } from './episodes.mjs';
 import { attachmentStore, flatEpisodes, makeAgent, preferenceOptions, requestError, styleDirections } from './agent.mjs';
-import { dailyWorkflow, manageSchedule, scheduleFields, scheduleWindow } from './schedule.mjs';
+import { dailyWorkflow, dayNames, manageSchedule, scheduleFields, scheduleWindow } from './schedule.mjs';
 import { listenStudio } from './server.mjs';
+import { introductoryTts, planCost, searchLimit, tokenPrice, usageCost } from './costs.mjs';
 
-const rates = {
-  'gemini-4-neon': [3, 15, 0.15],
-  'gemini-2.5-flash-preview-tts': [0.5, 10, 0.5],
-  'gemini-2.5-pro-preview-tts': [1, 20, 1],
-};
 const daysText = 'Routines run while Studio is open. If a run was missed, Studio catches up once next time it opens. A macOS schedule can also run them in the background.';
 
-export async function makeStudio({ dir, config, mock, apiKey, inboxToken }) {
+export async function makeStudio({ dir, config, mock, apiKey, inboxToken, feedAccess = () => feedToken(config, false), storageFactory, geminiFetcher, ttsFetcher }) {
   const store = await openStore(dir);
   const attachments = attachmentStore(dir);
   const studioModel = config.studio?.model || 'gemini-4-neon';
@@ -27,26 +23,45 @@ export async function makeStudio({ dir, config, mock, apiKey, inboxToken }) {
   const inboxAvailable = mock || Boolean(inboxToken && config.kody?.packageId);
   const canGenerate = Boolean(apiKey || mock);
   const routineClaims = new Set();
+  const zone = config.studio?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'Europe/London';
+  const searchBudget = searchLimit(config);
+  const service = { feed: mock, publishing: mock, checkedFeed: mock };
+  const connectionDetails = () => [
+    { name: 'Gemini', connected: canGenerate, help: 'Set GEMINI_API_KEY and restart Studio.' },
+    { name: 'Feed library', connected: service.feed, pending: !service.checkedFeed, help: 'Run npx wrangler login, then refresh the feed.' },
+    { name: 'Feed publishing', connected: service.publishing, pending: !service.checkedFeed,
+      help: 'Copy the existing token from the main machine. Set PODCAST_TOKEN to that value and restart Studio. The configured feed URL and Cloudflare access are also required.' },
+    { name: 'Kody', connected: inboxAvailable, help: 'Set KODY_API_TOKEN, check kody.packageId, then restart Studio.' },
+  ];
+  const publishHelp = 'To change the feed, copy the existing feed token from the main machine, set PODCAST_TOKEN to that value, and restart Studio.';
 
-  async function onUsage(model, raw, searches = 0, audio = false) {
+
+  function addUsage(rows, model, raw, searches, audio) {
+    const intro = introductoryTts(model);
+    const key = model + (audio ? ':audio' : ':text') + (intro ? ':intro' : '');
+    const row = rows[key] ??= { model, audio, introductoryTts: intro, input: 0, cached: 0, output: 0, searches: 0 };
+    row.input += raw?.promptTokenCount ?? 0;
+    row.cached += raw?.cachedContentTokenCount ?? 0;
+    row.output += (raw?.candidatesTokenCount ?? 0) + (raw?.thoughtsTokenCount ?? 0);
+    row.searches += searches ?? 0;
+  }
+
+  async function onUsage(model, raw, searches = 0, audio = false, slug) {
     if (!raw && !searches) return;
     await store.change((s) => {
-      const introductoryTts = model === 'gemini-3.8-flash-tts' && Date.now() < Date.UTC(2027, 0, 1);
-      const key = model + (audio ? ':audio' : ':text') + (introductoryTts ? ':intro' : '');
-      const row = s.usage[key] ??= { model, audio, introductoryTts, input: 0, cached: 0, output: 0, searches: 0 };
-      row.input += raw?.promptTokenCount ?? 0;
-      row.cached += raw?.cachedContentTokenCount ?? 0;
-      row.output += (raw?.candidatesTokenCount ?? 0) + (raw?.thoughtsTokenCount ?? 0);
-      row.searches += searches;
+      // A model call is either billed here or globally by the Gemini client. Never both.
+      if (!slug || audio) addUsage(s.usage, model, raw, searches, audio);
+      if (slug && s.jobs[slug]) addUsage(s.jobs[slug].usage ??= {}, model, raw, searches, audio);
     });
   }
 
-  const gemini = makeGemini({ key: apiKey, model: studioModel, onUsage });
+  const gemini = makeGemini({ key: apiKey, model: studioModel, onUsage, fetcher: geminiFetcher });
   const episodes = makeEpisodes({
     store, dir, mock, gemini, onUsage, config: { ...config, apiKey }, readAttachments: attachments.read,
+    listener, searchBudget, storageFactory, feedAccess, ttsFetcher,
     getInbox: async () => !mock && inboxAvailable ? fetchKodyInbox({ packageId: config.kody.packageId, token: inboxToken }) : null,
   });
-  const agent = makeAgent({ store, mock, gemini, episodes, attachments, inboxAvailable, canGenerate });
+  const agent = makeAgent({ store, mock, gemini, episodes, attachments, inboxAvailable, canGenerate, confirmation, zone, searchBudget });
 
   if (mock && !store.data.mockFixture) {
     const slug = 'preview-daily-show';
@@ -72,29 +87,31 @@ export async function makeStudio({ dir, config, mock, apiKey, inboxToken }) {
   function snapshot() {
     const state = store.data;
     const chats = Object.fromEntries(Object.entries(state.chats).map(([id, chat]) => [id, {
-      ...chat, messages: chat.messages.map(({ context, ...item }) => item), draft: chat.pending ? agent.drafts.get(id)?.text : '',
+      ...chat, messages: chat.messages.map(({ context, ...item }) => {
+        if (item.kind === 'plan') return { ...item, estimate: planCost(config, item.plan.minutes, mock) };
+        if (item.kind === 'confirmation') {
+          const { payload, ...publicPreview } = item.preview;
+          return { ...item, preview: publicPreview };
+        }
+        return item;
+      }), draft: chat.pending ? agent.drafts.get(id)?.text : '',
     }]));
     const jobs = Object.fromEntries(Object.entries(state.jobs).map(([id, job]) => [id, {
       slug: job.slug, title: job.plan.title, plan: job.plan, stage: job.stage, status: job.status,
       voiced: job.voiced, total: job.total, error: job.error, publishError: job.publishError, daily: job.context.daily,
       routineTime: job.context.time,
     }]));
-    const usage = Object.values(state.usage).map((row) => {
-      const publishedPrice = row.model === 'gemini-3.8-flash-tts'
-        ? (row.introductoryTts ? [0.5, 9, 0.5] : [1, 18, 1]) : rates[row.model];
-      const price = config.studio?.prices?.[row.model] ?? publishedPrice;
-      const usd = Array.isArray(price) && price.length === 3 && price.every((item) => Number.isFinite(item) && item >= 0)
-        ? ((row.input - row.cached) * price[0] + row.output * price[1] + row.cached * price[2]) / 1_000_000 : null;
-      return { ...row, usd };
-    });
+    const usage = Object.values(state.usage).map((row) => ({ ...row, usd: tokenPrice(config, row) }));
     const routines = Object.values(state.routines).map((routine) => ({
       ...routine, next: routine.paused ? null : scheduleWindow(routine).next?.timestamp,
     }));
     return {
       settings: state.settings, stars: state.stars, chats, jobs, creations: flatEpisodes(state).map((item) => ({
-        ...item, published: state.published.some((entry) => entry.slug === item.slug), local: Boolean(state.episodes[item.slug]),
+        ...item, cost: state.jobs[item.slug]?.usage || (mock && state.jobs[item.slug]) ? usageCost(config, Object.values(state.jobs[item.slug].usage ?? {})) : null,
+        published: state.published.some((entry) => entry.slug === item.slug), local: Boolean(state.episodes[item.slug]),
       })), series: Object.values(state.series), routines, usage, workflow, listener,
       model: studioModel, mock, canGenerate, inboxAvailable, preferenceOptions, daysText,
+      connections: connectionDetails(), publishing: service.publishing, publishHelp, zone,
     };
   }
 
@@ -145,6 +162,95 @@ export async function makeStudio({ dir, config, mock, apiKey, inboxToken }) {
     return id;
   };
 
+  function routineDraft(body, old) {
+    const merged = { ...old, ...Object.fromEntries(Object.entries(body).filter(([, v]) => v !== undefined)) };
+    const schedule = scheduleFields({ ...merged, zone: merged.zone ?? zone });
+    const title = clean(merged.title, 120), topic = clean(merged.topic, 1500);
+    const seriesId = owns('series', merged.seriesId) ? merged.seriesId : undefined;
+    if (!title || (!seriesId && !topic)) throw requestError('Enter a name and topic for the routine.');
+    return { ...schedule, title, topic, seriesId, minutes: planOf(merged).minutes,
+      autoPublish: merged.autoPublish === true, daily: merged.daily === true, kody: merged.kody === true && inboxAvailable };
+  }
+
+  const renderRoutine = (draft) => [
+    ['Routine', draft.title], ['Days', draft.days.map((day) => dayNames[day]).join(', ')],
+    ['Time', draft.time], ['Time zone', draft.zone], ['Topic', draft.topic || 'Next episode in the selected series'],
+    ['Length', draft.minutes + ' minutes'], ['Add to my feed automatically', draft.autoPublish ? 'On' : 'Off'],
+  ];
+  function confirmation(name, args, chatId) {
+    if (name === 'propose_routine') {
+      const old = args.id && owns('routines', args.id) ? store.data.routines[args.id] : null;
+      if (args.id && !old) throw requestError('Find the routine before changing it.');
+      const item = routineDraft(args, old);
+      return { label: old ? 'Save routine changes' : 'Create routine', details: renderRoutine(item), autoPublish: item.autoPublish,
+        blocked: item.autoPublish && !service.publishing ? publishHelp : '',
+        payload: { type: 'routine-save', ...item, id: old?.id, chatId } };
+    }
+    if (name === 'routine_action') {
+      if (!owns('routines', args.id)) throw requestError('Find the routine before changing it.');
+      const labels = { pause: 'Pause routine', resume: 'Resume routine', delete: 'Delete routine', run: 'Run routine now' };
+      if (!Object.hasOwn(labels, args.action)) throw requestError('Choose a supported routine action.');
+      const routine = store.data.routines[args.id];
+      return { label: labels[args.action], details: renderRoutine(routine),
+        payload: { type: args.action === 'pause' || args.action === 'resume' ? 'routine-pause' : 'routine-' + args.action,
+          id: routine.id, paused: args.action === 'pause' } };
+    }
+    if (name === 'episode_action') {
+      const episode = visibleEpisode(args.id);
+      if (!episode) throw requestError('Find the episode before making changes.');
+      const labels = { publish: 'Add to feed', unpublish: 'Remove from feed', delete: 'Delete episode' };
+      if (!Object.hasOwn(labels, args.action)) throw requestError('Choose a supported episode action.');
+      const published = store.data.published.some(({ slug }) => slug === episode.slug);
+      if (args.action === 'publish' && !owns('episodes', episode.slug)) throw requestError('Choose a completed Studio episode.');
+      if (args.action === 'delete' && !owns('episodes', episode.slug)) throw requestError('Use Remove from feed for a published-only episode.');
+      return { label: labels[args.action], details: [['Episode', episode.title], ['Feed', published ? 'Published' : 'Not published'],
+        ...(args.action === 'delete' && published ? [['Also removes', 'The published copy on your feed']] : [])],
+        blocked: (!service.publishing && (args.action !== 'delete' || published)) ? publishHelp : '',
+        payload: { type: args.action === 'delete' ? 'episode-delete' : args.action, id: episode.slug } };
+    }
+    if (name === 'rename_assistant') {
+      const value = clean(args.name, 32);
+      if (!value) throw requestError('Enter a name for your assistant.');
+      return { label: 'Rename assistant', details: [['New name', value]], payload: { type: 'settings', name: value } };
+    }
+    const value = clean(args.text, 1800);
+    if (!value) throw requestError('Enter a standing preference.');
+    return { label: 'Save preference', details: [['Preference', value]], payload: { type: 'feedback', text: value } };
+  }
+
+  async function confirmTool(chatId, id, autoPublish) {
+    const actionBody = await store.change((state) => {
+      const card = state.chats[existingChat(chatId)]?.messages.find((item) => item.kind === 'confirmation' && item.id === id);
+      if (!card || card.confirmed || card.confirming || card.dismissed) throw requestError('This confirmation is no longer available.');
+      const payload = { ...card.preview.payload };
+      if (payload.type === 'routine-save' && typeof autoPublish === 'boolean') payload.autoPublish = autoPublish;
+      if (card.preview.blocked && !(payload.type === 'routine-save' && !payload.autoPublish)) throw requestError(card.preview.blocked);
+      card.confirming = true;
+      return payload;
+    });
+    try {
+      const result = await action(actionBody);
+      await store.change((state) => {
+        const card = state.chats[chatId]?.messages.find((item) => item.id === id);
+        if (card) {
+          card.confirmed = true;
+          card.confirming = false;
+          if (actionBody.type === 'routine-save') {
+            card.preview.autoPublish = actionBody.autoPublish;
+            card.preview.blocked = '';
+          }
+        }
+      });
+      return result;
+    } catch (error) {
+      await store.change((state) => {
+        const card = state.chats[chatId]?.messages.find((item) => item.id === id);
+        if (card) card.confirming = false;
+      });
+      throw error;
+    }
+  }
+
   async function action(body) {
     const { type, id, chatId = 'main' } = body;
     if (type === 'settings') {
@@ -177,8 +283,21 @@ export async function makeStudio({ dir, config, mock, apiKey, inboxToken }) {
     if (type === 'copy-feed') {
       if (!mock && process.platform !== 'darwin') throw requestError('Clipboard copy requires macOS on this device. Use pod feed-url from your terminal.');
       if (mock && process.platform !== 'darwin') throw requestError('The mock feed link is http://127.0.0.1/mock-feed.xml.');
-      const link = mock ? 'http://127.0.0.1/mock-feed.xml' : `${baseUrl(config, false)}/${await feedToken(config, false)}/feed.xml`;
+      let link = 'http://127.0.0.1/mock-feed.xml';
+      if (!mock) {
+        try { link = `${baseUrl(config, false)}/${await feedAccess()}/feed.xml`; }
+        catch { throw requestError(publishHelp); }
+      }
       await run('pbcopy', [], { input: link });
+      return;
+    }
+    if (type === 'tool-confirm') return confirmTool(chatId, id, body.autoPublish);
+    if (type === 'tool-dismiss') {
+      existingChat(chatId);
+      await store.change((state) => {
+        const card = state.chats[chatId].messages.find((item) => item.kind === 'confirmation' && item.id === id);
+        if (card && !card.confirmed && !card.confirming) card.dismissed = true;
+      });
       return;
     }
     if (type === 'chat-new') return { id: await agent.startChat(body.title, body.flow) };
@@ -215,9 +334,11 @@ export async function makeStudio({ dir, config, mock, apiKey, inboxToken }) {
       return;
     }
     if (type === 'cancel-job') return episodes.cancel(id);
-    if (type === 'refresh-feed') return episodes.refresh();
+    if (type === 'refresh-feed') return refresh();
     if (['star', 'publish', 'unpublish', 'episode-delete'].includes(type)) {
       if (!visibleEpisode(id)) throw requestError('This episode could not be found.', 404);
+      const affectsFeed = type === 'publish' || type === 'unpublish' || (type === 'episode-delete' && store.data.published.some(({ slug }) => slug === id));
+      if (affectsFeed && !service.publishing) throw requestError(publishHelp);
       if (type === 'star') {
         await store.change((s) => { if (s.stars[id]) delete s.stars[id]; else s.stars[id] = true; });
       } else if (type === 'episode-delete') await episodes.remove(id);
@@ -226,17 +347,14 @@ export async function makeStudio({ dir, config, mock, apiKey, inboxToken }) {
     }
     if (type === 'routine-save') {
       const old = owns('routines', id) ? store.data.routines[id] : null;
-      const schedule = scheduleFields(body);
-      const title = clean(body.title, 120), topic = clean(body.topic, 1500);
-      const seriesId = owns('series', body.seriesId) ? body.seriesId : undefined;
-      if (!title || (!seriesId && !topic)) throw requestError('Enter a name and topic for the routine.');
+      const draft = routineDraft(body, old);
+      if (draft.autoPublish && !service.publishing) throw requestError(publishHelp);
       const key = old?.id ?? randomUUID();
-      const changed = !old || JSON.stringify(schedule.days) !== JSON.stringify(old.days) || schedule.time !== old.time || schedule.zone !== old.zone;
+      const changed = !old || JSON.stringify(draft.days) !== JSON.stringify(old.days) || draft.time !== old.time || draft.zone !== old.zone;
       await store.change((s) => {
         s.routines[key] = {
-          id: key, ...schedule, title, topic, seriesId, minutes: planOf(body).minutes, paused: old?.paused ?? false,
-          autoPublish: body.autoPublish === true, daily: body.daily === true, kody: body.kody === true && inboxAvailable,
-          since: changed ? now() : old.since, last: old?.last, lastSlot: changed ? undefined : old?.lastSlot,
+          id: key, ...draft, paused: old?.paused ?? false, since: changed ? now() : old.since,
+          last: old?.last, lastSlot: changed ? undefined : old?.lastSlot,
           chatId: owns('chats', body.chatId) ? body.chatId : 'main',
         };
       });
@@ -248,7 +366,7 @@ export async function makeStudio({ dir, config, mock, apiKey, inboxToken }) {
       await store.change((s) => {
         if (type === 'routine-delete') delete s.routines[id];
         else {
-          s.routines[id].paused = !s.routines[id].paused;
+          s.routines[id].paused = typeof body.paused === 'boolean' ? body.paused : !s.routines[id].paused;
           if (!s.routines[id].paused) s.routines[id].since = now();
         }
       });
@@ -257,7 +375,19 @@ export async function makeStudio({ dir, config, mock, apiKey, inboxToken }) {
     throw requestError('Unknown Studio action.');
   }
 
-  const refresh = async () => { if (!mock) await episodes.refresh(); };
+  async function refresh() {
+    if (mock) return;
+    const [list, token] = await Promise.allSettled([
+      episodes.refresh(),
+      Promise.resolve().then(async () => { baseUrl(config, false); return feedAccess(); }),
+    ]);
+    service.checkedFeed = true;
+    service.feed = list.status === 'fulfilled';
+    service.publishing = service.feed && token.status === 'fulfilled' && Boolean(token.value);
+    store.events.emit('changed');
+    if (list.status === 'rejected') throw list.reason;
+  }
+
   return { store, snapshot, action, episodes, agent, runDue, refresh };
 }
 

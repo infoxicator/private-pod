@@ -49,6 +49,13 @@ export async function openStore(dir) {
       }
     }
     for (const chat of Object.values(state.chats)) {
+      for (const item of chat.messages) {
+        if (item.kind === 'confirmation' && item.confirming) {
+          item.confirming = false;
+          item.dismissed = true;
+          item.interrupted = true;
+        }
+      }
       if (chat.pending) {
         chat.pending = false;
         chat.error = 'Studio closed before the reply was ready. Retry to continue.';

@@ -1,3 +1,9 @@
+import { cover, icon } from './icons.mjs';
+
+const glyphs = { '◧': 'panel', '⊕': 'newChat', '✧': 'lightbulb', '◷': 'clock', '▱': 'folder', '≡': 'menu',
+  '◦': 'chat', '···': 'more', '+': 'plus', '↑': 'arrow', '×': 'close', '☰': 'menu', '☆': 'star',
+  '★': 'star', '▶': 'play', '■': 'stop', '✓': 'check' };
+const glyphIcon = (symbol) => icon(glyphs[symbol] ?? symbol, symbol === '★');
 const $ = (selector) => document.querySelector(selector);
 function element(tag, attrs, ...children) {
   const el = document.createElement(tag);
@@ -19,7 +25,7 @@ function button(label, onClick, { cls = 'button', title, disabled = false, ...at
   return E('button', { class: cls, type: 'button', onclick: onClick, title, disabled, ...attrs }, label);
 }
 function iconButton(label, glyph, onClick, cls = 'icon-button') {
-  return button(glyph, onClick, { cls, title: label, 'aria-label': label });
+  return button(glyphIcon(glyph), onClick, { cls, title: label, 'aria-label': label });
 }
 const linkButton = (label, onClick) => button(label, onClick, { cls: 'link' });
 const art = (name, cls = '') => E('img', { class: cls, src: `/assets/${name}.webp`, alt: '', draggable: 'false' });
@@ -39,7 +45,8 @@ const checkbox = (name, label, checked = false) => E('label', { class: 'check' }
 const safeHTTP = (candidate) => {
   try {
     const url = new URL(candidate);
-    if (['http:', 'https:'].includes(url.protocol) && !url.username && !url.password) return url.href;
+    if (['http:', 'https:'].includes(url.protocol) && !url.username && !url.password &&
+        !(url.hostname === 'vertexaisearch.cloud.google.com' && url.pathname.startsWith('/grounding-api-redirect'))) return url.href;
   } catch { /* Text without a valid link remains plain text. */ }
 };
 const external = (label, href) => safeHTTP(href)
@@ -121,14 +128,15 @@ function form(values, onSubmit, label, ...controls) {
   const f = E('form', { class: 'form', onsubmit: async (event) => {
     event.preventDefault();
     error.hidden = true;
-    commit.disabled = true;
+    const options = [...f.querySelectorAll('button[type="submit"]')];
+    const fields = new FormData(f, event.submitter);
+    for (const option of options) option.disabled = true;
     try {
-      const fields = new FormData(f);
       await onSubmit(Object.assign({}, values, Object.fromEntries(fields)), fields);
     } catch (failure) {
       error.textContent = failure.message;
       error.hidden = false;
-    } finally { commit.disabled = false; }
+    } finally { for (const option of options) option.disabled = false; }
   } }, controls, error, row(commit));
   return f;
 }
@@ -198,7 +206,7 @@ function renameChat(chat) {
 }
 function chatMenu(chat) {
   const menu = E('details', { class: 'flyout chat-menu' },
-    E('summary', { class: 'icon-button', 'aria-label': 'Actions for ' + chat.title, title: 'Chat actions' }, '···'),
+    E('summary', { class: 'icon-button', 'aria-label': 'Actions for ' + chat.title, title: 'Chat actions' }, icon('more')),
     E('div', { class: 'flyout-body' }, button('Rename', () => { menu.open = false; renameChat(chat); }),
       button('Delete', () => {
         menu.open = false;
@@ -216,15 +224,15 @@ function renderSidebar() {
   $('#drawer-scrim').hidden = !drawer;
   $('#workspace').inert = mobile && drawer;
   const sig = JSON.stringify([route, state.settings.name, state.settings.appearance, collapsed, mobile, state.mock, state.listener,
-    Object.values(state.chats).map(({ id, title }) => [id, title])]);
+    Object.values(state.chats).map(({ id, title, touched, messages }) => [id, title, touched || messages.some(({ role }) => role === 'user')])]);
   if (sig === sidebarSignature) return;
   sidebarSignature = sig;
   const navButton = (label, asset, onClick, active = false, kind) => button(
-    [asset && (asset.length > 2 ? E('span', { class: 'nav-tile ' + (kind ?? '') }, art(asset)) : E('span', { class: 'nav-symbol', 'aria-hidden': 'true' }, asset)),
+    [asset && (asset.length > 2 ? E('span', { class: 'nav-tile ' + (kind ?? '') }, art(asset)) : E('span', { class: 'nav-symbol', 'aria-hidden': 'true' }, glyphIcon(asset))),
       E('span', { class: 'nav-text' }, label)],
     onClick, { cls: 'nav-button' + (active ? ' active' : ''), title: label, 'aria-current': active ? 'page' : undefined },
   );
-  const collapse = iconButton(mobile ? 'Close navigation' : collapsed ? 'Expand navigation' : 'Collapse navigation', '◧', () => {
+  const collapse = iconButton(mobile ? 'Close navigation' : collapsed ? 'Expand navigation' : 'Collapse navigation', collapsed ? 'expand' : 'panel', () => {
     if (mobile) { drawer = false; render(); $('#mobile-header button')?.focus(); }
     else act('settings', { collapsed: !state.settings.collapsed });
   });
@@ -233,7 +241,7 @@ function renderSidebar() {
   }));
   const footerMenu = E('details', { class: 'flyout account-menu' },
     E('summary', { 'aria-label': 'Account menu', title: 'Account menu' }, E('span', { class: 'avatar' }, state.listener.slice(0, 1).toUpperCase()),
-      E('span', { class: 'nav-text' }, state.listener), E('span', { class: 'menu-mark', 'aria-hidden': 'true' }, '≡')),
+      E('span', { class: 'nav-text' }, state.listener), E('span', { class: 'menu-mark', 'aria-hidden': 'true' }, icon('menu'))),
     E('div', { class: 'flyout-body' },
       button('Settings', () => { footerMenu.open = false; settingsDialog(); }),
       button('Usage', () => { footerMenu.open = false; usageDialog(); }),
@@ -244,9 +252,9 @@ function renderSidebar() {
     E('div', { class: 'mascot' }, art('fox'), E('strong', {}, state.settings.name)),
     E('nav', { class: 'navigation', 'aria-label': 'Chats and tools' },
       navButton('Main chat', 'chat', () => go('main'), route === 'main'),
-      button([E('span', { class: 'nav-text' }, 'Start a side chat'), E('span', { class: 'add-chat', 'aria-hidden': 'true' }, '⊕')], newSideChat,
+      button([E('span', { class: 'nav-text' }, 'Start a side chat'), E('span', { class: 'add-chat', 'aria-hidden': 'true' }, icon('newChat'))], newSideChat,
         { cls: 'nav-button side-start', title: 'Start a side chat', 'aria-label': 'Start a side chat' }),
-      Object.values(state.chats).filter(({ id }) => id !== 'main').reverse().map((chat) => E('div', { class: 'side-row' },
+      Object.values(state.chats).filter(({ id, touched, messages }) => id !== 'main' && (touched || messages.some(({ role }) => role === 'user'))).reverse().map((chat) => E('div', { class: 'side-row' },
         navButton(chat.title, '◦', () => go('chat/' + chat.id), chatId() === chat.id), chatMenu(chat))),
       E('p', { class: 'nav-overline' }, 'Do more with ' + state.settings.name),
       navButton(flowNames.daily, 'mic', () => start('daily')),
@@ -273,6 +281,13 @@ function feedbackDialog() {
       return label;
     }))));
 }
+const connectionCommands = {
+  Gemini: 'GEMINI_API_KEY=<your-key> pod studio',
+  'Feed library': 'npx wrangler login',
+  'Feed publishing': 'PODCAST_TOKEN=<existing-feed-token> pod studio',
+  Kody: 'KODY_API_TOKEN=<your-token> pod studio',
+};
+
 function settingsDialog() {
   dialog('Settings',
     form({}, async (data) => {
@@ -280,6 +295,16 @@ function settingsDialog() {
     }, 'Save settings',
     field('Assistant name', input('name', state.settings.name, { required: true, maxlength: 32 })),
     field('Appearance', select('appearance', [['light', 'Light'], ['dark', 'Dark'], ['system', 'System']], state.settings.appearance))),
+    heading('Connections'),
+    E('ul', { class: 'plain-list connections' }, state.connections.map((entry) => E('li', { class: 'usage-line' },
+      E('div', { class: 'connection-status' }, E('strong', {}, entry.name),
+        E('span', { class: entry.connected ? 'connected' : 'muted' }, entry.pending ? 'Checking…' : entry.connected ? 'Connected' : 'Not connected')),
+      !entry.connected && !entry.pending ? E('div', { class: 'connection-help' },
+        fact(entry.help), E('code', {}, connectionCommands[entry.name])) : null))),
+    linkButton('Check feed connections', async () => {
+      try { await request('refresh-feed'); } catch (error) { notify(error.message); }
+      await sync(); settingsDialog();
+    }),
     heading('Standing preferences'),
     state.settings.preferences.length ? E('ul', { class: 'plain-list' }, state.settings.preferences.map((item) =>
       E('li', { class: 'list-line' }, E('div', {}, item.text && text(item.text), item.tags.length && fact(item.tags.map((key) => tags[key]).join(' · '))),
@@ -287,7 +312,7 @@ function settingsDialog() {
     linkButton('Add feedback', feedbackDialog));
 }
 function usageDialog() {
-  const total = state.usage.reduce((sum, item) => sum + (item.usd ?? 0), 0);
+  const total = state.usage.reduce((sum, item) => sum + (item.usd ?? 0) + item.searches * 0.014, 0);
   dialog('Usage',
     state.mock && fact('Mock mode uses no Gemini tokens, web searches or paid audio.'),
     text('Estimated Gemini charges · US$' + total.toFixed(4), 'usage-total'),
@@ -401,7 +426,8 @@ function composer(id) {
   function reflect() {
     const pending = state.chats[id]?.pending;
     const label = pending ? 'Stop reply' : 'Send message';
-    send.textContent = pending ? '■' : '↑';
+    const sendIcon = pending ? 'stop' : 'arrow';
+    if (send.dataset.icon !== sendIcon) { send.replaceChildren(icon(sendIcon)); send.dataset.icon = sendIcon; }
     send.setAttribute('aria-label', label);
     send.title = label;
     send.disabled = sending || (!pending && !message.value.trim() && !(composerFiles.get(id)?.length));
@@ -439,6 +465,15 @@ function composer(id) {
 function minutesField(value = 5) {
   return field('Length in minutes', input('minutes', value, { type: 'number', min: 1, max: 30, required: true }));
 }
+const moreOptions = (...fields) => E('details', { class: 'more-options' },
+  E('summary', {}, 'More options'), E('div', { class: 'form' }, fields));
+
+function flowForm(submit, label, controls, { skip = true } = {}) {
+  const f = form({}, submit, label, ...controls);
+  if (skip) f.querySelector(':scope > .actions').append(E('button', { type: 'submit', name: 'skip', value: 'yes', class: 'button' }, 'Just make it'));
+  return f;
+}
+
 function flowPanel(item, id) {
   const submit = async (data) => {
     await request('flow', { ...data, chatId: id, flow: item.flow });
@@ -446,51 +481,64 @@ function flowPanel(item, id) {
     chatUI?.bottom();
   };
   if (item.flow === 'daily') return box(smallTitle('Your daily catch-up'),
-    form({}, async (data) => submit({ ...data, kody: data.kody === 'yes' }), 'Plan my catch-up',
+    flowForm(async (data) => submit({ ...data, kody: data.kody === 'yes' }), 'Plan my catch-up', [
       field('Topics', input('topic', '', { placeholder: 'News, tech, football…', required: true, maxlength: 450 })),
-      E('div', { class: 'field-grid' }, field('Weather location (optional)', input('place', '', { placeholder: 'Town or city' })),
-        minutesField(), field('Preferred time (optional)', input('time', '', { type: 'time' }))),
-      state.inboxAvailable && checkbox('kody', 'Use today’s bot briefings from Kody'),
-      checkbox('skip', 'Just make it')));
+      moreOptions(field('Weather location (optional)', input('place', '', { placeholder: 'Town or city' })), minutesField(),
+        field('Preferred time (optional)', input('time', '', { type: 'time' })),
+        state.inboxAvailable && checkbox('kody', 'Use today’s bot briefings from Kody')),
+    ]));
   if (item.flow === 'deep') return box(smallTitle('Plan a series'),
-    form({}, submit, 'Suggest an outline', field('Topic', input('topic', '', { required: true, placeholder: 'What would you like to learn?' }))));
+    flowForm(submit, 'Suggest an outline', [field('Topic', input('topic', '', { required: true, placeholder: 'What would you like to learn?' }))], { skip: false }));
   if (item.flow === 'travel') return box(smallTitle('Your travel guide'),
-    fact('Attach and send bookings or notes with the composer. Fill in any details they don’t include.'),
-    form({}, submit, 'Plan my guide',
+    fact('Send a booking or give your destination and dates here.'),
+    flowForm(submit, 'Plan my guide', [
       E('div', { class: 'field-grid' }, field('Destination', input('place', '', { placeholder: 'Where are you going?' })),
-        field('Travel dates', input('dates', '', { placeholder: 'For example, 12–16 May' })), minutesField()),
-      field('Notes (optional)', textarea('notes', '', { placeholder: 'Interests, accessibility, plans…' })), checkbox('skip', 'Just make it')));
+        field('Travel dates', input('dates', '', { placeholder: 'For example, 12–16 May' }))),
+      moreOptions(minutesField(), field('Notes (optional)', textarea('notes', '', { placeholder: 'Interests, accessibility, plans…' }))),
+    ]));
   if (item.flow === 'favourite') {
     const entries = state.creations.toSorted((a, b) => Number(Boolean(state.stars[b.slug])) - Number(Boolean(state.stars[a.slug]))).slice(0, 16);
     return box(smallTitle('Build from an episode'),
-      entries.length ? form({}, submit, 'Plan a new episode',
-        field('Starred and recent episodes', select('slug', entries.map(({ slug, title }) => [slug, (state.stars[slug] ? '★ ' : '') + title]), entries[0].slug)),
-        E('div', { class: 'field-grid' }, field('Approach', select('approach', [['follow', 'Follow-up'], ['deep', 'Deeper dive'], ['fresh', 'Fresh take']])), minutesField()),
-        field('What would you like to cover? (optional)', input('topic')), checkbox('skip', 'Just make it'))
-        : fact('Make an episode or refresh the published feed in Creations to find something to build on.'));
+      entries.length ? flowForm(submit, 'Plan a new episode', [
+        field('Starred and recent episodes', select('slug', entries.map(({ slug, title }) => [slug, (state.stars[slug] ? 'Starred · ' : '') + title]), entries[0].slug)),
+        field('Approach', select('approach', [['follow', 'Follow-up'], ['deep', 'Deeper dive'], ['fresh', 'Fresh take']])),
+        moreOptions(minutesField(), field('What would you like to cover? (optional)', input('topic'))),
+      ]) : fact('Make an episode or refresh the published feed in Creations to find something to build on.'));
   }
   const results = E('div', { class: 'show-results', 'aria-live': 'polite' });
-  const url = input('url', '', { type: 'url', placeholder: 'https://…', required: true });
+  const url = input('url', '', { type: 'hidden' });
+  const topic = input('topic', '', { required: true });
+  const original = flowForm(submit, 'Use this format', [url, field('Topic for your original episode', topic), moreOptions(minutesField())]);
+  original.hidden = true;
   return box(smallTitle('Find a podcast format'),
     form({}, async (data) => {
       const { shows } = await request('shows', data);
+      original.hidden = true;
+      url.value = '';
       results.replaceChildren(...(shows.length ? shows.map((show) => button([E('strong', {}, show.title), E('small', {}, show.author)],
-        () => {
+        (event) => {
           url.value = show.url;
-          results.querySelectorAll('button').forEach((item) => item.removeAttribute('aria-pressed'));
-          document.activeElement?.setAttribute('aria-pressed', 'true');
-        }, { cls: 'show-choice' })) : [fact('No shows found. Try a different name or paste the RSS link.')]));
-    }, 'Search podcasts', field('Podcast name', input('query', '', { required: true }))),
-    results,
-    form({}, submit, 'Use this format', field('Show or RSS link', url),
-      field('Topic for your original episode', input('topic', '', { required: true })), minutesField(), checkbox('skip', 'Just make it')));
+          original.hidden = false;
+          results.querySelectorAll('button').forEach((item) => item.setAttribute('aria-pressed', 'false'));
+          event.currentTarget.setAttribute('aria-pressed', 'true');
+          topic.focus();
+        }, { cls: 'show-choice', 'aria-pressed': 'false' })) : [fact('No shows found. Try a different name or paste a public RSS link.')]));
+    }, 'Find show', field('Podcast name or public link', input('query', '', { required: true, placeholder: 'Name, Apple Podcasts link or RSS' }))),
+    results, original);
 }
+
+const money = (value) => 'US$' + value.toFixed(2);
 
 function planCard(item, id) {
   const p = item.plan;
   return box(E('span', { class: 'eyebrow' }, 'Episode plan'), heading(p.title), text(p.angle),
     fact(`${p.minutes} min · ${(p.hosts.length ? p.hosts : ['Sophie', 'Claire']).join(' & ')}`),
-    p.segments.length ? E('ol', { class: 'segments' }, p.segments.map((segment) => E('li', {}, segment))) : null,
+    p.segments.length ? E('ol', { class: 'segments plan-segments' }, p.segments.map((segment) => typeof segment === 'string'
+      ? E('li', {}, segment)
+      : E('li', {}, E('strong', {}, segment.title),
+        E('small', {}, [segment.summary, segment.hosts?.join(' & '), segment.targetSeconds ? formatTime(segment.targetSeconds) + ' target' : ''].filter(Boolean).join(' · '))))) : null,
+    item.estimate && fact(state.mock ? 'Estimated cost ' + money(0) + ' in mock mode' :
+      `Estimated cost ${money(item.estimate.usd)} · includes up to ${item.estimate.searches} web queries at the standard rate`),
     !item.used && row(button('Create', () => act('create', { chatId: id, id: item.id }, () => chatUI?.bottom()), { cls: 'button primary' }),
       button('Change', () => {
         chatUI.input.placeholder = 'What would you like to change in this plan?';
@@ -556,6 +604,71 @@ player.addEventListener('loadedmetadata', () => { if (state) player.playbackRate
 $('#dock-title').onclick = () => { if (lastEpisode) go('episode/' + lastEpisode); };
 $('#dock-close').onclick = () => { player.pause(); player.removeAttribute('src'); player.load(); dock.hidden = true; lastEpisode = undefined; };
 
+function playToggle(ep, compact = false) {
+  const control = button('', () => {
+    if (lastEpisode === ep.slug && !player.paused && !player.ended) player.pause();
+    else playEpisode(ep);
+  }, { cls: compact ? 'icon-button' : 'button primary', 'data-play-slug': ep.slug,
+    'data-play-compact': compact ? '1' : '0', 'data-play-title': ep.title });
+  showPlayState(control);
+  return control;
+}
+function showPlayState(control) {
+  const playing = lastEpisode === control.dataset.playSlug && !player.paused && !player.ended;
+  const action = playing ? 'Pause' : 'Play';
+  const label = control.dataset.playCompact === '1' ? action + ' ' + control.dataset.playTitle : action + ' episode';
+  control.title = label;
+  control.setAttribute('aria-label', label);
+  control.replaceChildren(icon(playing ? 'pause' : 'play'), control.dataset.playCompact === '1' ? '' : label);
+}
+function reflectPlayback() {
+  for (const control of document.querySelectorAll('[data-play-slug]')) showPlayState(control);
+}
+for (const event of ['play', 'pause', 'ended']) player.addEventListener(event, reflectPlayback);
+player.addEventListener('error', async () => {
+  const slug = lastEpisode;
+  if (!slug) return;
+  try {
+    const result = await fetch(`/media/${slug}.mp3`, { headers: { range: 'bytes=0-0' } });
+    if (!result.ok) {
+      const { error } = await result.json();
+      if (slug === lastEpisode) notify(error);
+    } else {
+      await result.body?.cancel();
+      if (slug === lastEpisode) notify('The player could not read this audio. You can try downloading it.');
+    }
+  } catch {
+    if (slug === lastEpisode) notify('Studio cannot reach this audio now. Reconnect and try again.');
+  }
+});
+
+function toolConfirmation(item, id) {
+  const preview = item.preview;
+  const locked = item.confirmed || item.dismissed || item.confirming;
+  const canToggle = typeof preview.autoPublish === 'boolean';
+  const details = preview.details.filter(([label]) => !canToggle || label !== 'Add to my feed automatically');
+  const switchInput = input('confirmation-auto-publish', 'yes', {
+    type: 'checkbox', role: 'switch', checked: preview.autoPublish, disabled: locked,
+  });
+  const problem = text(preview.blocked || '', 'form-error');
+  const confirm = button(item.confirming ? 'Applying…' : 'Confirm ' + preview.label.toLowerCase(), () => act('tool-confirm', {
+    chatId: id, id: item.id, ...(canToggle && { autoPublish: switchInput.checked }),
+  }), { cls: 'button primary' });
+  function reflect() {
+    const blocked = Boolean(preview.blocked) && (!canToggle || switchInput.checked);
+    problem.hidden = !blocked;
+    confirm.disabled = locked || blocked;
+  }
+  switchInput.addEventListener('change', reflect);
+  reflect();
+  return box(E('span', { class: 'eyebrow' }, 'Confirmation'), heading(preview.label),
+    E('dl', { class: 'confirm-details' }, details.map(([label, value]) => [E('dt', {}, label), E('dd', {}, value)])),
+    canToggle && E('label', { class: 'switch-row' }, switchInput, 'Add to my feed automatically'),
+    problem,
+    item.confirmed ? fact('Confirmed') : item.dismissed ? fact(item.interrupted ? 'Studio closed while applying this action. Check the result before asking again.' : 'Dismissed') :
+      row(confirm, button('Dismiss', () => act('tool-dismiss', { chatId: id, id: item.id }), { disabled: locked })));
+}
+
 function jobCard(job) {
   if (!job) return null;
   const ep = getEpisode(job.slug);
@@ -564,7 +677,7 @@ function jobCard(job) {
     return box(E('span', { class: 'eyebrow' }, 'Ready to listen'), heading(ep.title),
       fact(formatTime(ep.duration) + ' · ' + ep.chapters.length + ' chapters'),
       job.publishError && text(job.publishError, 'form-error'),
-      row(button('▶ Play episode', () => playEpisode(ep), { cls: 'button primary' }),
+      row(playToggle(ep),
         button('Episode details', () => go('episode/' + ep.slug)),
         job.daily && button('Make this a routine', () => routineDialog({
           daily: true, time: job.routineTime, title: ep.title, topic: job.plan.angle, minutes: job.plan.minutes, chatId: chatId(),
@@ -587,6 +700,19 @@ function jobCard(job) {
 function chatMessage(item, id) {
   if (item.kind === 'flow') return flowPanel(item, id);
   if (item.kind === 'plan') return planCard(item, id);
+  if (item.kind === 'confirmation') return toolConfirmation(item, id);
+  if (item.kind === 'episode-list') return box(smallTitle('Matching episodes'),
+    item.episodes.map((entry) => {
+      const episode = getEpisode(entry.id);
+      return episode ? episodeItem(episode) : null;
+    }));
+  if (item.kind === 'shows') return box(smallTitle('Matching podcasts'), fact('Choose a show and the topic for your own episode.'),
+    flowForm(async (data) => {
+      await request('flow', { ...data, chatId: id, flow: 'show' });
+      await sync();
+    }, 'Use this format', [field('Show', select('url', item.shows.map((show) => [show.url, show.title]), item.shows[0]?.url)),
+      field('Topic for your original episode', input('topic', '', { required: true })), moreOptions(minutesField())]));
+
   if (item.kind === 'outline') return outlineCard(item, id);
   if (item.kind === 'job') return jobCard(state.jobs[item.slug]);
   if (item.kind === 'publish') {
@@ -597,7 +723,9 @@ function chatMessage(item, id) {
         { cls: 'button primary' }));
   }
   return E('div', { class: 'message ' + item.role }, item.role === 'assistant' && art('fox', 'message-fox'),
-    E('div', { class: 'message-content' }, text(item.text), item.files?.length ? E('div', { class: 'chips' },
+    E('div', { class: 'message-content' }, text(item.text),
+      item.sources?.length ? E('ul', { class: 'source-list' }, item.sources.map(({ title, url }) => E('li', {}, external(title, url)))) : null,
+      item.files?.length ? E('div', { class: 'chips' },
       item.files.map(({ name }) => E('span', { class: 'chip' }, name))) : null));
 }
 
@@ -690,16 +818,16 @@ function renderIdeas() {
 function starButton(ep) {
   const starred = Boolean(state.stars[ep.slug]);
   const label = starred ? 'Unstar ' + ep.title : 'Star ' + ep.title;
-  return button(starred ? '★' : '☆', () => act('star', { id: ep.slug }), {
+  return button(icon('star', starred), () => act('star', { id: ep.slug }), {
     cls: 'icon-button star', 'aria-label': label, title: label, 'aria-pressed': String(starred),
   });
 }
 function episodeItem(ep) {
   return E('article', { class: 'episode-item' },
-    button([art('records'), E('span', { class: 'episode-label' }, E('strong', {}, ep.title),
+    button([cover(ep.slug), E('span', { class: 'episode-label' }, E('strong', {}, ep.title),
       E('small', {}, `${dateFmt.format(new Date(ep.date))} · ${formatTime(ep.duration)}${ep.published ? ' · In feed' : ''}`))],
     () => go('episode/' + ep.slug), { cls: 'episode-open' }),
-    iconButton('Play ' + ep.title, '▶', () => playEpisode(ep)), starButton(ep));
+    playToggle(ep, true), starButton(ep));
 }
 function reviewSeries(series) {
   act('series-next', { id: series.id, chatId: state.chats[series.chatId] ? series.chatId : 'main' }, () =>
@@ -707,7 +835,7 @@ function reviewSeries(series) {
 }
 function renderCreations() {
   const list = E('div', {});
-  const search = input('creation-search', creationSearch, { type: 'search', placeholder: 'Search episodes and series', 'aria-label': 'Search creations' });
+  const search = input('creation-search', creationSearch, { type: 'search', placeholder: 'Search creations', 'aria-label': 'Search creations' });
   const matches = (ep, query) => !query || `${ep.title} ${ep.summary ?? ''}`.toLowerCase().includes(query);
   function draw() {
     const query = creationSearch.trim().toLowerCase();
@@ -720,9 +848,16 @@ function renderCreations() {
       if (!matching.length && (creationFilter !== 'All' || (query && !series.title.toLowerCase().includes(query)))) return [];
       const complete = series.episodes.filter((slug) => slug && getEpisode(slug)).length;
       return [box(E('span', { class: 'eyebrow' }, 'Series'), heading(series.title), fact(`${complete} of ${series.outline.length} episodes ready`),
-        matching.map(episodeItem),
-        E('ol', { class: 'segments' }, series.outline.map((part, index) => E('li', {}, part,
-          getEpisode(series.episodes[index]) ? ' · Ready' : ''))),
+        E('ol', { class: 'series-list' }, series.outline.flatMap((part, index) => {
+          const episode = getEpisode(series.episodes[index]);
+          if (episode && matching.some(({ slug }) => slug === episode.slug)) {
+            return [E('li', {}, episodeItem(episode), E('span', { class: 'series-status' }, 'Ready'))];
+          }
+          if (!episode && creationFilter === 'All' && (!query || part.toLowerCase().includes(query) || series.title.toLowerCase().includes(query))) {
+            return [E('li', {}, E('div', { class: 'series-pending' }, E('strong', {}, part), fact('Planned')))];
+          }
+          return [];
+        })),
         complete < series.outline.length && row(button('Plan next episode', () => reviewSeries(series), { cls: 'button primary' }),
           button('Make a series routine', () => routineDialog({ title: series.title, seriesId: series.id, minutes: series.minutes, chatId: series.chatId }))))];
     });
@@ -742,8 +877,8 @@ function renderCreations() {
 }
 
 function notesBlock(notes) {
-  return E('div', { class: 'notes' }, (notes || 'No notes for this episode.').split('\n').filter((line) => line.trim()).map((line) => {
-    if (/^#{1,4}\s/.test(line)) return smallTitle(line.replace(/^#+\s*/, ''));
+  const block = E('div', { class: 'notes' });
+  const inline = (line) => {
     const children = [];
     let last = 0;
     for (const match of line.matchAll(/\[([^\]]+)\]\(<?(https?:\/\/[^>\s)]+)>?\)/g)) {
@@ -751,8 +886,21 @@ function notesBlock(notes) {
       last = match.index + match[0].length;
     }
     children.push(line.slice(last));
-    return E('p', {}, children);
-  }));
+    return children;
+  };
+  let list;
+  for (const line of (notes || 'No notes for this episode.').split('\n')) {
+    if (!line.trim()) { list = undefined; continue; }
+    const item = /^\s*[-*]\s+(.*)$/.exec(line);
+    if (item) {
+      if (!list) { list = E('ul', {}); block.append(list); }
+      list.append(E('li', {}, inline(item[1])));
+    } else {
+      list = undefined;
+      block.append(/^#{1,4}\s/.test(line) ? smallTitle(line.replace(/^#+\s*/, '')) : E('p', {}, inline(line)));
+    }
+  }
+  return block;
 }
 function followUp(ep) {
   act('chat-new', { title: 'Follow-up · ' + ep.title }, ({ id }) => {
@@ -765,12 +913,19 @@ function renderEpisode(slug) {
   if (!ep) return E('section', { class: 'page' }, title('Episode unavailable'), button('Back to creations', () => go('creations')));
   const remove = () => confirmAction('Remove from feed', `Remove “${ep.title}” from the private feed?${ep.local ? ' The Studio copy stays in Creations.' : ''}`,
     'unpublish', { id: slug }, () => { notify('Removed from your feed'); if (!ep.local) go('creations'); });
+  const add = () => confirmAction('Add to feed', `Add “${ep.title}” to your private feed?`, 'publish', { id: slug }, () => notify('Added to your feed'));
+  const feedButton = ep.published ? button('Remove from feed', remove, { disabled: !state.publishing })
+    : ep.local && button('Add to feed', add, { disabled: !state.publishing });
   return E('section', { class: 'page episode-page' },
-    linkButton('← Creations', () => go('creations')),
-    pageHeader(ep.title, `${formatTime(ep.duration)} · ${dateFmt.format(new Date(ep.date))}${ep.published ? ' · In feed' : ''}`, [starButton(ep)]),
-    box(row(button('▶ Play episode', () => playEpisode(ep), { cls: 'button primary' }),
+    button([icon('left'), 'Creations'], () => go('creations'), { cls: 'back-link' }),
+    E('div', { class: 'episode-hero' }, cover(ep.slug),
+      pageHeader(ep.title, `${formatTime(ep.duration)} · ${dateFmt.format(new Date(ep.date))}${ep.published ? ' · In feed' : ''}`, [starButton(ep)])),
+    box(row(playToggle(ep), feedButton,
       E('a', { class: 'button', href: `/media/${slug}.mp3?download=1`, download: slug + '.mp3' }, 'Download MP3'),
       button('Make a follow-up', () => followUp(ep))),
+      feedButton && !state.publishing ? fact(state.publishHelp) : null,
+      ep.cost && fact(state.mock ? 'Episode cost US$0.00 in mock mode' :
+        `Usage-based cost ${money(ep.cost.usd)} · ${ep.cost.searches} search ${ep.cost.searches === 1 ? 'query' : 'queries'} (${money(ep.cost.searchUsd)} at standard rates)${ep.cost.unknownRate ? ' · some model rates are unavailable' : ''}`),
       ep.chapters.length > 0 && heading('Chapters'),
       E('ol', { class: 'chapter-list' }, ep.chapters.map(({ startTime, title }) => E('li', {},
         button([E('time', {}, formatTime(startTime)), title], () => playEpisode(ep, startTime), { cls: 'chapter' }))))),
@@ -778,11 +933,9 @@ function renderEpisode(slug) {
     box(heading('Transcript'), ep.transcript
       ? E('div', { class: 'transcript' }, ep.transcript.split('\n\n').map((part) => text(part)))
       : fact('A transcript isn’t available for this feed episode.')),
-    row(ep.published ? button('Remove from feed', remove) : ep.local && button('Add to feed', () => confirmAction(
-      'Add to feed', `Add “${ep.title}” to your private feed?`, 'publish', { id: slug }, () => notify('Added to your feed')), { cls: 'button primary' }),
-    ep.local && button('Delete episode', () => confirmAction('Delete episode',
+    ep.local && row(button('Delete episode', () => confirmAction('Delete episode',
       `Delete “${ep.title}” from Studio?${ep.published ? ' It will also be removed from the private feed.' : ''}`, 'episode-delete', { id: slug },
-      () => { if (lastEpisode === slug) $('#dock-close').click(); go('creations'); }), { cls: 'button danger' })));
+      () => { if (lastEpisode === slug) $('#dock-close').click(); go('creations'); }), { cls: 'button danger', disabled: ep.published && !state.publishing })));
 }
 
 const weekdays = [[1, 'Mon'], [2, 'Tue'], [3, 'Wed'], [4, 'Thu'], [5, 'Fri'], [6, 'Sat'], [0, 'Sun']];
@@ -804,7 +957,8 @@ function routineDialog(routine = {}) {
       field('Time zone', input('zone', routine.zone ?? timeZone, { required: true, placeholder: 'Europe/London' })), minutesField(routine.minutes)),
     checkbox('daily', 'Make it a daily catch-up', routine.daily),
     state.inboxAvailable && checkbox('kody', 'Use today’s Kody bot briefings', routine.kody),
-    checkbox('autoPublish', 'Add to my feed automatically', routine.autoPublish)));
+    state.publishing ? checkbox('autoPublish', 'Add to my feed automatically', routine.autoPublish)
+      : fact(state.publishHelp)));
 }
 function renderRoutines() {
   return E('section', { class: 'page' }, pageHeader('Routines', state.daysText, [
@@ -837,7 +991,7 @@ function render() {
   renderedRoute = route;
   if (chatId()) { pageSignature = ''; renderChat(chatId(), changed); return; }
   chatUI = undefined;
-  const signature = JSON.stringify([route, state.stars, state.series, state.routines, state.creations.map((item) => [item.slug, item.published])]);
+  const signature = JSON.stringify([route, state.stars, state.series, state.routines, state.creations.map((item) => [item.slug, item.published]), state.publishing]);
   if (!changed && pageSignature === signature) return;
   pageSignature = signature;
   const focus = document.activeElement;

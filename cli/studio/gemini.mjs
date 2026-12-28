@@ -38,7 +38,7 @@ export function publicLink(value) {
 
 export function makeGemini({ key, model, onUsage, fetcher = fetch }) {
   if (!/^[a-z\d._-]+$/i.test(model)) throw new Error('Set a valid Gemini model ID in studio.model.');
-  return async ({ contents, system, tools, schema, signal, onText }) => {
+  return async ({ contents, system, tools, schema, signal, onText, onCallUsage }) => {
     if (!key) throw new Error('Set GEMINI_API_KEY or add gemini-api-key to your macOS Keychain, then restart Studio.');
     const stream = Boolean(onText);
     const url = endpoint + model + (stream ? ':streamGenerateContent?alt=sse' : ':generateContent');
@@ -88,12 +88,44 @@ export function makeGemini({ key, model, onUsage, fetcher = fetch }) {
       for (const query of candidate.groundingMetadata?.webSearchQueries ?? []) queries.add(query);
     }
     await onUsage?.(model, usage, queries.size);
+    await onCallUsage?.(model, usage, queries.size);
     if (finish && finish !== 'STOP') throw new Error('Gemini could not finish the response. Please retry with a shorter or different request.');
     if (!text && !parts.some((part) => part.functionCall)) throw new Error('Gemini returned an empty response. Please retry.');
-    return { text, parts, sources: [...sources.values()] };
+    return { text, parts, sources: [...sources.values()], searches: queries.size };
   };
 }
 
 export function modelJson(result) {
   try { return JSON.parse(result.text); } catch { throw new Error('Gemini returned an unreadable draft. Please retry.'); }
+}
+
+// Keep complete model parts, including each function call's own Gemini thought signature.
+export async function runToolTurn({ model, contents, system, tools, dispatch, signal, onText, onSources }) {
+  const history = [...contents];
+  const completed = new Map();
+  let usedTools = false;
+  for (let round = 0; round < 6; round++) {
+    const result = await model({ contents: history, system, tools, signal, onText });
+    await onSources?.(result.sources ?? []);
+    const calls = result.parts.filter((part) => part.functionCall);
+    if (!calls.length) return { usedTools };
+    usedTools = true;
+    history.push(turn('model', ...result.parts));
+    const responses = [];
+    for (const { functionCall: call } of calls) {
+      signal?.throwIfAborted();
+      const key = JSON.stringify([call.name, call.args]);
+      if (!completed.has(key)) {
+        try { completed.set(key, await dispatch(call.name, call.args ?? {})); }
+        catch (error) {
+          signal?.throwIfAborted();
+          completed.set(key, { error: error.message });
+        }
+      }
+      responses.push({ functionResponse: { name: call.name, ...(call.id && { id: call.id }), response: completed.get(key) } });
+    }
+    history.push(turn('user', ...responses));
+  }
+  onText?.(' I reached the limit for this reply. Any pending changes are shown in the cards above. Ask me to continue with anything I missed.');
+  return { usedTools };
 }

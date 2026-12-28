@@ -8,7 +8,7 @@ import { root } from '../config.mjs';
 import { slugFormat } from '../episodes.mjs';
 import { requestError } from './agent.mjs';
 
-const rootFiles = new Set(['/', '/app.mjs', '/style.css', '/manifest.webmanifest', '/service-worker.mjs']);
+const rootFiles = new Set(['/', '/app.mjs', '/icons.mjs', '/style.css', '/manifest.webmanifest', '/service-worker.mjs']);
 const mime = {
   '.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.webp': 'image/webp', '.png': 'image/png', '.webmanifest': 'application/manifest+json',
@@ -88,7 +88,14 @@ export async function listenStudio({ port, events, snapshot, action, episodes })
     res.setHeader('Content-Security-Policy', "default-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; media-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'");
     res.setHeader('Cache-Control', 'no-store');
     const send = (status, value) => res.writeHead(status, { 'content-type': charset }).end(JSON.stringify(value));
-    if (req.headers.host !== new URL(origin).host || (req.headers.origin && req.headers.origin !== origin) ||
+    const host = new URL(origin);
+    const localhost = 'localhost:' + host.port;
+    if (req.method === 'GET' && req.headers.host?.toLowerCase() === localhost &&
+        /^\/(?:\?|$)/.test(req.url ?? '') && (!req.headers.origin || req.headers.origin === 'http://' + localhost)) {
+      res.writeHead(302, { location: origin + req.url }).end();
+      return;
+    }
+    if (req.headers.host !== host.host || (req.headers.origin && req.headers.origin !== origin) ||
         req.headers['sec-fetch-site'] === 'cross-site') {
       send(403, { error: 'Open Studio at its loopback address.' });
       return;

@@ -25,13 +25,17 @@ export function usageCost(config, rows = []) {
     unknownRate: rows.some((row) => tokenPrice(config, row) === null && (row.input || row.output)) };
 }
 
+// Typical output includes both the visible answer and the model's thinking tokens.
+export const typicalTokens = { research: 2050, background: 1800, planning: 2000, booking: 1200 };
+export const tokenGuard = (expected) => Math.max(8000, Math.ceil(expected * 4 / 1000) * 1000);
+
 export function scriptBudget(minutes) {
   const words = Math.max(105, Math.round((minutes * 60 - 14) * 2.4));
-  return { words, draft: Math.max(1300, Math.ceil(words * 4.4 + 520)), research: 1350 };
+  return { words, expected: Math.ceil(words * 2.4 + 1120) };
 }
 
 export function rewriteBudget(budget, affectedWords) {
-  return Math.min(budget.draft, Math.max(750, Math.ceil(affectedWords * 4.4 + 350)));
+  return Math.min(budget.expected, Math.max(900, Math.ceil(affectedWords * 2.4 + 650)));
 }
 
 export function planCost(config, minutes, mock, maxSearches = searchLimit(config), background = false) {
@@ -40,7 +44,7 @@ export function planCost(config, minutes, mock, maxSearches = searchLimit(config
   const ttsModel = config.ttsModel;
   const budget = scriptBudget(minutes);
   const rows = [
-    { model, input: 3300 + minutes * 360 + (background ? 2200 : 0), output: budget.draft + (maxSearches ? budget.research : 0) + (background ? 1100 : 0), cached: 0, searches: maxSearches },
+    { model, input: 3300 + minutes * 360 + (background ? 2200 : 0), output: budget.expected + (maxSearches ? typicalTokens.research : 0) + (background ? typicalTokens.background : 0), cached: 0, searches: maxSearches },
     { model: ttsModel, introductoryTts: introductoryTts(ttsModel),
       input: Math.ceil(minutes * 240), output: minutes * 60 * 25, cached: 0, searches: 0 },
   ];

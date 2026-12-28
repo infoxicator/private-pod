@@ -1,3 +1,4 @@
+import { fakeGemini } from '../test-support/gemini.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
@@ -200,6 +201,7 @@ test('live-shaped episode makes a single grounded request, rewrites before voici
   for (let index = 0; index < pcm.length / 2; index++) pcm.writeInt16LE(Math.round(4000 * Math.sin(index / 19)), index * 2);
   const studio = await makeStudio({
     dir, config, mock: false, apiKey: 'fixture-only',
+    sourceFetcher: async (url) => ({ url, text: '<title>Team records and ownership</title>' }),
     geminiFetcher: async (_url, request) => {
       const body = JSON.parse(request.body);
       const isSearch = Boolean(body.tools?.some((entry) => entry.googleSearch));
@@ -209,11 +211,10 @@ test('live-shaped episode makes a single grounded request, rewrites before voici
           ...invalid, takeaways: draft.takeaways, segments: invalid.segments.slice(0, 3).map((segment, index) =>
             index === 1 ? { ...segment, dialogue: 'Jordan: This line has an unapproved speaker and requires a repair.' } : segment),
         } : { segments: draft.segments.map((segment, index) => ({ ...segment, index })) });
-      return Response.json({
-        candidates: [{ content: { parts: [{ text: output }] }, finishReason: 'STOP',
-          groundingMetadata: isSearch ? { webSearchQueries: ['shared notes', 'shared ownership'] } : undefined }],
-        usageMetadata: { promptTokenCount: 500, candidatesTokenCount: 100 },
-      });
+      return fakeGemini(body, { text: output, thinking: 956, answer: 1083,
+        grounding: isSearch ? { webSearchQueries: ['shared notes', 'shared ownership'],
+          groundingChunks: [{ web: { title: 'Records', uri: 'https://example.com/team-records' } }] } : undefined });
+
     },
     ttsFetcher: async (_url, request) => {
       voiceCalls.push(JSON.parse(request.body));

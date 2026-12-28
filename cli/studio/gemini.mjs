@@ -38,9 +38,9 @@ export function publicLink(value) {
 
 export function makeGemini({ key, model, onUsage, fetcher = fetch }) {
   if (!/^[a-z\d._-]+$/i.test(model)) throw new Error('Set a valid Gemini model ID in studio.model.');
-  return async ({ contents, system, tools, schema, signal, onText, onCallUsage, quick, maxOutputTokens, keepPartial }) => {
-    if (!key) throw new Error('Set GEMINI_API_KEY or add gemini-api-key to your macOS Keychain, then restart Studio.');
-    const stream = Boolean(onText);
+  async function request({
+    contents, system, tools, schema, signal, stream, onText, onCallUsage, quick, maxOutputTokens,
+  }) {
     const generationConfig = {
       ...(schema && { responseMimeType: 'application/json', responseJsonSchema: schema }),
       ...(maxOutputTokens && { maxOutputTokens }),
@@ -61,12 +61,12 @@ export function makeGemini({ key, model, onUsage, fetcher = fetch }) {
       });
     } catch {
       signal?.throwIfAborted();
-      throw new Error('Google Gemini could not be reached. Check your connection and retry.');
+      throw new Error('Studio could not reach Gemini. Retry will ask Gemini for this response again.');
     }
     if (!response.ok) {
       await response.body?.cancel();
       const hint = { 401: 'Check your API key.', 403: 'Check key permissions and billing.', 404: 'Check studio.model in pod.config.json.', 429: 'The model is busy or the project has reached its quota. Try again shortly.' };
-      throw new Error(`Gemini returned HTTP ${response.status}. ${hint[response.status] ?? 'Please retry.'}`);
+      throw new Error(`Gemini returned HTTP ${response.status}. ${hint[response.status] ?? 'Retry will ask Gemini for this response again.'}`);
     }
     let usage;
     let finish;
@@ -74,7 +74,7 @@ export function makeGemini({ key, model, onUsage, fetcher = fetch }) {
     const parts = [], sources = new Map(), queries = new Set();
     const chunks = stream ? sse(response.body) : [await response.json()];
     for await (const chunk of chunks) {
-      if (chunk.error) throw new Error('Gemini could not finish the response. Please retry.');
+      if (chunk.error) throw new Error('Gemini stopped before completing its reply. Retry will ask for this response again.');
       usage = chunk.usageMetadata ?? usage;
       const candidate = chunk.candidates?.[0];
       if (!candidate) continue;
@@ -94,9 +94,50 @@ export function makeGemini({ key, model, onUsage, fetcher = fetch }) {
     }
     await onUsage?.(model, usage, queries.size);
     await onCallUsage?.(model, usage, queries.size);
-    if (finish && finish !== 'STOP' && !(keepPartial && finish === 'MAX_TOKENS' && text)) throw new Error('Gemini could not finish the response. Please retry with a shorter or different request.');
-    if (!text && !parts.some((part) => part.functionCall)) throw new Error('Gemini returned an empty response. Please retry.');
-    return { text, parts, sources: [...sources.values()], searches: queries.size };
+    return { text, parts, sources: [...sources.values()], searches: queries.size, finish };
+  }
+
+  return async ({ keepPartial, acceptPartial, acceptResult, onPartial, onText, maxOutputTokens, ...options }) => {
+    if (!key) throw new Error('Set GEMINI_API_KEY or add gemini-api-key to your macOS Keychain, then restart Studio.');
+    const limits = maxOutputTokens ? [maxOutputTokens, maxOutputTokens * 2] : [undefined];
+    let savedPartial;
+    const deliver = (result) => {
+      if (maxOutputTokens && result.text) onText?.(result.text);
+      return result;
+    };
+    for (const limit of limits) {
+      let result;
+      try {
+        result = await request({
+          ...options, stream: Boolean(onText), onText: maxOutputTokens ? undefined : onText, maxOutputTokens: limit,
+        });
+      } catch (error) {
+        options.signal?.throwIfAborted();
+        if (savedPartial) return deliver(savedPartial);
+        throw error;
+      }
+      if (result.finish === 'MAX_TOKENS') {
+        await onPartial?.(result);
+        const usable = result.text.trim() && !result.parts.some((part) => part.functionCall) &&
+          keepPartial && (!acceptPartial || await acceptPartial(result));
+        if (usable && (!savedPartial || result.text.length > savedPartial.text.length)) savedPartial = result;
+        continue;
+      }
+      if (result.finish && result.finish !== 'STOP') {
+        throw new Error('Gemini stopped before completing its reply. Retry will ask for this response again.');
+      }
+      if (!result.text.trim() && !result.parts.some((part) => part.functionCall)) {
+        if (savedPartial) return deliver(savedPartial);
+        throw new Error('Gemini returned an empty reply. Retry will ask for this response again.');
+      }
+      if (acceptResult && !await acceptResult(result)) {
+        if (savedPartial) return deliver(savedPartial);
+        throw new Error('Gemini returned a reply without usable supporting material.');
+      }
+      return deliver(result);
+    }
+    if (savedPartial) return deliver(savedPartial);
+    throw new Error('Gemini reached its response limit. Retry will try this step again.');
   };
 }
 
@@ -105,12 +146,12 @@ export function modelJson(result) {
 }
 
 // Keep complete model parts, including each function call's own Gemini thought signature.
-export async function runToolTurn({ model, contents, system, tools, dispatch, signal, onText, onSources, onToolError }) {
+export async function runToolTurn({ model, contents, system, tools, dispatch, signal, onText, onSources, onToolError, quick, maxOutputTokens, stopAfterRound }) {
   const history = [...contents];
   const completed = new Map();
   let usedTools = false;
   for (let round = 0; round < 6; round++) {
-    const result = await model({ contents: history, system, tools, signal, onText });
+    const result = await model({ contents: history, system, tools, signal, onText, quick, maxOutputTokens });
     await onSources?.(result.sources ?? []);
     const calls = result.parts.filter((part) => part.functionCall);
     if (!calls.length) return { usedTools };
@@ -130,6 +171,7 @@ export async function runToolTurn({ model, contents, system, tools, dispatch, si
       }
       responses.push({ functionResponse: { name: call.name, ...(call.id && { id: call.id }), response: completed.get(key) } });
     }
+    if (stopAfterRound?.()) return { usedTools };
     history.push(turn('user', ...responses));
   }
   onText?.(' I reached the limit for this reply. Any pending changes are shown in the cards above. Ask me to continue with anything I missed.');

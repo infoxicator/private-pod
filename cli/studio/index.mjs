@@ -6,7 +6,7 @@ import { fetchKodyInbox } from '../kody.mjs';
 import { run } from '../system.mjs';
 import { openStore, now, withStudioLock } from './store.mjs';
 import { makeGemini } from './gemini.mjs';
-import { makeEpisodes, clean, planOf } from './episodes.mjs';
+import { makeEpisodes, clean, planOf, webSearchWasOff } from './episodes.mjs';
 import { attachmentStore, flatEpisodes, makeAgent, preferenceOptions, requestError, styleDirections } from './agent.mjs';
 import { dailyWorkflow, dayNames, manageSchedule, scheduleFields, scheduleWindow } from './schedule.mjs';
 import { listenStudio } from './server.mjs';
@@ -14,7 +14,7 @@ import { introductoryTts, planCost, searchLimit, tokenPrice, usageCost } from '.
 
 const daysText = 'Routines run while Studio is open. If a run was missed, Studio catches up once next time it opens. A macOS schedule can also run them in the background.';
 
-export async function makeStudio({ dir, config, mock, apiKey, inboxToken, feedAccess = () => feedToken(config, false), storageFactory, geminiFetcher, ttsFetcher, publicShow }) {
+export async function makeStudio({ dir, config, mock, apiKey, inboxToken, feedAccess = () => feedToken(config, false), storageFactory, geminiFetcher, ttsFetcher, publicShow, sourceFetcher }) {
   const store = await openStore(dir);
   const attachments = attachmentStore(dir);
   const studioModel = config.studio?.model || 'gemini-4-neon';
@@ -58,7 +58,7 @@ export async function makeStudio({ dir, config, mock, apiKey, inboxToken, feedAc
   const gemini = makeGemini({ key: apiKey, model: studioModel, onUsage, fetcher: geminiFetcher });
   const episodes = makeEpisodes({
     store, dir, mock, gemini, onUsage, config: { ...config, apiKey }, readAttachments: attachments.read,
-    listener, searchBudget, storageFactory, feedAccess, ttsFetcher,
+    listener, searchBudget, storageFactory, feedAccess, ttsFetcher, sourceFetcher,
     getInbox: async () => !mock && inboxAvailable ? fetchKodyInbox({ packageId: config.kody.packageId, token: inboxToken }) : null,
   });
   const agent = makeAgent({ store, mock, gemini, episodes, attachments, inboxAvailable, canGenerate, confirmation, zone, searchBudget, publicShow });
@@ -88,7 +88,7 @@ export async function makeStudio({ dir, config, mock, apiKey, inboxToken, feedAc
     const state = store.data;
     const chats = Object.fromEntries(Object.entries(state.chats).map(([id, chat]) => [id, {
       ...chat, messages: chat.messages.map(({ context, ...item }) => {
-        if (item.kind === 'plan') return { ...item, estimate: planCost(config, item.plan.minutes, mock, searchBudget,
+        if (item.kind === 'plan') return { ...item, plan: planOf(item.plan), estimate: planCost(config, item.plan.minutes, mock, searchBudget,
           Boolean(context?.fileIds?.length || context?.kody || context?.travel || context?.show || context?.previous)) };
         if (item.kind === 'confirmation') {
           const { payload, ...publicPreview } = item.preview;
@@ -111,6 +111,7 @@ export async function makeStudio({ dir, config, mock, apiKey, inboxToken, feedAc
     return {
       settings: state.settings, stars: state.stars, chats, jobs, creations: flatEpisodes(state).map((item) => ({
         ...item, cost: state.jobs[item.slug]?.usage || (mock && state.jobs[item.slug]) ? usageCost(config, Object.values(state.jobs[item.slug].usage ?? {})) : null,
+        ...(webSearchWasOff(state.jobs[item.slug]?.research) && { webSearch: 'off' }),
         published: state.published.some((entry) => entry.slug === item.slug), local: Boolean(state.episodes[item.slug]),
       })), series: Object.values(state.series), routines, usage, workflow, listener,
       model: studioModel, mock, canGenerate, inboxAvailable, preferenceOptions, daysText,
@@ -180,13 +181,26 @@ export async function makeStudio({ dir, config, mock, apiKey, inboxToken, feedAc
     ['Time', draft.time], ['Time zone', draft.zone], ['Topic', draft.topic || 'Next episode in the selected series'],
     ['Length', draft.minutes + ' minutes'], ['Add to my feed automatically', draft.autoPublish ? 'On' : 'Off'],
   ];
+  function routineAcknowledgement(draft, revised) {
+    const ordered = [1, 2, 3, 4, 5, 6, 0];
+    const indices = ordered.flatMap((day, index) => draft.days.includes(day) ? [index] : []);
+    const days = indices.map((index) => dayNames[ordered[index]]);
+    const time = draft.time.replace(/^0/, '');
+    const when = days.length === 7 ? 'every day' : days.length >= 3 && indices.at(-1) - indices[0] === days.length - 1
+      ? days[0] + ' to ' + days.at(-1)
+      : new Intl.ListFormat('en-GB', { type: 'conjunction' }).format(days);
+    return revised ? `Here’s the routine, now ${time} ${when}.` : `Here’s the routine for “${draft.title}” at ${time} ${when}.`;
+  }
+
   function confirmation(name, args, chatId) {
     if (name === 'propose_routine') {
       const old = args.id && owns('routines', args.id) ? store.data.routines[args.id] : null;
       if (args.id && !old) throw requestError('Find the routine before changing it.');
       const item = routineDraft(args, old);
       return { label: old ? 'Save routine changes' : 'Create routine', details: renderRoutine(item), autoPublish: item.autoPublish,
-        blocked: item.autoPublish && !service.publishing ? publishHelp : '',
+        acknowledgement: routineAcknowledgement(item, Boolean(old || args.replaceId)),
+        blocked: item.autoPublish && !service.publishing
+          ? 'Turn off “Add to my feed automatically” to save this routine now. ' + publishHelp : '',
         payload: { type: 'routine-save', ...item, id: old?.id, chatId } };
     }
     if (name === 'routine_action') {
@@ -194,7 +208,9 @@ export async function makeStudio({ dir, config, mock, apiKey, inboxToken, feedAc
       const labels = { pause: 'Pause routine', resume: 'Resume routine', delete: 'Delete routine', run: 'Run routine now' };
       if (!Object.hasOwn(labels, args.action)) throw requestError('Choose a supported routine action.');
       const routine = store.data.routines[args.id];
+      const actions = { pause: 'pause', resume: 'resume', delete: 'delete', run: 'run' };
       return { label: labels[args.action], details: renderRoutine(routine),
+        acknowledgement: `Here’s the request to ${actions[args.action]} “${routine.title}”${args.action === 'run' ? ' now' : ''}.`,
         payload: { type: args.action === 'pause' || args.action === 'resume' ? 'routine-pause' : 'routine-' + args.action,
           id: routine.id, paused: args.action === 'pause' } };
     }

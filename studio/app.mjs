@@ -533,7 +533,7 @@ function planCard(item, id) {
       : E('li', {}, E('strong', {}, segment.title),
         E('small', {}, [segment.summary, segment.hosts?.join(' & '), segment.targetSeconds ? formatTime(segment.targetSeconds) + ' target' : ''].filter(Boolean).join(' · '))))) : null,
     item.estimate && fact(state.mock ? 'Estimated cost ' + money(0) + ' in mock mode' :
-      `Budget estimate ${money(item.estimate.usd)}${item.estimate.withRepairUsd > item.estimate.usd ? ` to ${money(item.estimate.withRepairUsd)} with one repair pass` : ''} · includes thinking tokens and a target of ${item.estimate.searches} paid web queries`),
+      `Estimated cost ${money(item.estimate.usd)}${item.estimate.withRepairUsd > item.estimate.usd ? ` to ${money(item.estimate.withRepairUsd)} with one repair pass` : ''} · includes thinking tokens and a target of ${item.estimate.searches} paid web queries`),
     !item.used && !item.replaced && row(button('Create', () => act('create', { chatId: id, id: item.id }, () => chatUI?.bottom()), { cls: 'button primary' }),
       button('Change', () => {
         chatUI.targetPlan = item.id;
@@ -911,6 +911,7 @@ function renderEpisode(slug) {
       E('a', { class: 'button', href: `/media/${slug}.mp3?download=1`, download: slug + '.mp3' }, 'Download MP3'),
       button('Make a follow-up', () => followUp(ep))),
       feedButton && !state.publishing ? fact(state.publishHelp) : null,
+      ep.webSearch === 'off' && fact('Web search was off when Studio made this episode.'),
       ep.cost && fact(state.mock ? 'Episode cost US$0.00 in mock mode' :
         `Usage-based cost ${money(ep.cost.usd)} · ${ep.cost.searches} search ${ep.cost.searches === 1 ? 'query' : 'queries'} (${money(ep.cost.searchUsd)} at standard rates)${ep.cost.unknownRate ? ' · some model rates are unavailable' : ''}`),
       ep.chapters.length > 0 && heading('Chapters'),

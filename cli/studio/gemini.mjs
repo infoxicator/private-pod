@@ -37,7 +37,7 @@ export function publicLink(value) {
 }
 
 export function makeGemini({ key, model, onUsage, fetcher = fetch }) {
-  if (!/^[a-z\d._-]+$/i.test(model)) throw new Error('Set a valid Gemini model ID in studio.model.');
+  if (model && !/^[a-z\d._-]+$/i.test(model)) throw new Error('Set a valid Gemini model ID in studio.model.');
   async function request({
     contents, system, tools, schema, signal, stream, onText, onCallUsage, quick, maxOutputTokens,
   }) {
@@ -98,6 +98,7 @@ export function makeGemini({ key, model, onUsage, fetcher = fetch }) {
   }
 
   return async ({ keepPartial, acceptPartial, acceptResult, onPartial, onText, maxOutputTokens, ...options }) => {
+    if (!model) throw new Error('Set studio.model in pod.config.json to choose a writing model, then restart Studio.');
     if (!key) throw new Error('Set GEMINI_API_KEY or add gemini-api-key to your macOS Keychain, then restart Studio.');
     const limits = maxOutputTokens ? [maxOutputTokens, maxOutputTokens * 2] : [undefined];
     let savedPartial;

@@ -247,11 +247,17 @@ async function main(args) {
         `No ready bot briefings or drafts in Kody for ${date}.`);
       return;
     }
+    // Writing with a paid model is opt-in. Without a draft or a chosen model, there is no episode.
+    const editorModel = flags['editor-model'] ?? process.env.POD_EDITOR_MODEL;
+    if (!bundle.draft && !editorModel) {
+      printResult(flags, { skipped: true, reason: 'no_draft', date },
+        `No draft in Kody for ${date}, so there is no episode yet. Submit a draft, or pass --editor-model to have a Gemini model write one.`);
+      return;
+    }
 
     const castKey = flags.cast ?? bundle.draft?.cast;
     const castSpec = castKey ? (config.casts?.[castKey] ?? castKey) : config.cast;
     const hostTeam = castKey === 'us' ? 'us' : 'bots';
-    const editorModel = flags['editor-model'] ?? process.env.POD_EDITOR_MODEL ?? 'gemini-4-neon';
     const gKey = await geminiKey(config);
 
     let screenplay;

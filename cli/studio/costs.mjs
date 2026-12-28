@@ -1,5 +1,4 @@
 const currentRate = {
-  'gemini-4-neon': [3, 15, 0.15],
   'gemini-2.5-flash-preview-tts': [0.5, 10, 0.5],
   'gemini-2.5-pro-preview-tts': [1, 20, 1],
 };
@@ -40,7 +39,7 @@ export function rewriteBudget(budget, affectedWords) {
 
 export function planCost(config, minutes, mock, maxSearches = searchLimit(config), background = false) {
   if (mock) return { usd: 0, withRepairUsd: 0, searches: maxSearches };
-  const model = config.studio?.model || 'gemini-4-neon';
+  const model = config.studio?.model;
   const ttsModel = config.ttsModel;
   const budget = scriptBudget(minutes);
   const rows = [

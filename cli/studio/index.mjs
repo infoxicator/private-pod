@@ -17,17 +17,20 @@ const daysText = 'Routines run while Studio is open. If a run was missed, Studio
 export async function makeStudio({ dir, config, mock, apiKey, inboxToken, feedAccess = () => feedToken(config, false), storageFactory, geminiFetcher, ttsFetcher, publicShow, sourceFetcher }) {
   const store = await openStore(dir);
   const attachments = attachmentStore(dir);
-  const studioModel = config.studio?.model || 'gemini-4-neon';
+  const studioModel = config.studio?.model;
   const listener = clean(config.studio?.listener || config.author || 'there').split(/\s+/)[0];
   const workflow = await dailyWorkflow();
   const inboxAvailable = mock || Boolean(inboxToken && config.kody?.packageId);
-  const canGenerate = Boolean(apiKey || mock);
+  const canGenerate = mock || Boolean(apiKey && studioModel);
+  const setupHelp = studioModel
+    ? 'Set GEMINI_API_KEY or add gemini-api-key to your macOS Keychain, then restart Studio.'
+    : 'Studio has no writing model by default, because each episode is billed to your Gemini key. Set studio.model in pod.config.json to choose one, then restart Studio.';
   const routineClaims = new Set();
   const zone = config.studio?.timeZone ?? Intl.DateTimeFormat().resolvedOptions().timeZone ?? 'Europe/London';
   const searchBudget = searchLimit(config);
   const service = { feed: mock, publishing: mock, checkedFeed: mock };
   const connectionDetails = () => [
-    { name: 'Gemini', connected: canGenerate, help: 'Set GEMINI_API_KEY and restart Studio.' },
+    { name: 'Gemini', connected: canGenerate, help: setupHelp },
     { name: 'Feed library', connected: service.feed, pending: !service.checkedFeed, help: 'Run npx wrangler login, then refresh the feed.' },
     { name: 'Feed publishing', connected: service.publishing, pending: !service.checkedFeed,
       help: 'Copy the existing token from the main machine. Set PODCAST_TOKEN to that value and restart Studio. The configured feed URL and Cloudflare access are also required.' },
@@ -61,7 +64,7 @@ export async function makeStudio({ dir, config, mock, apiKey, inboxToken, feedAc
     listener, searchBudget, storageFactory, feedAccess, ttsFetcher, sourceFetcher,
     getInbox: async () => !mock && inboxAvailable ? fetchKodyInbox({ packageId: config.kody.packageId, token: inboxToken }) : null,
   });
-  const agent = makeAgent({ store, mock, gemini, episodes, attachments, inboxAvailable, canGenerate, confirmation, zone, searchBudget, publicShow });
+  const agent = makeAgent({ store, mock, gemini, episodes, attachments, inboxAvailable, canGenerate, setupHelp, confirmation, zone, searchBudget, publicShow });
 
   if (mock && !store.data.mockFixture) {
     const slug = 'preview-daily-show';
@@ -114,7 +117,7 @@ export async function makeStudio({ dir, config, mock, apiKey, inboxToken, feedAc
         ...(webSearchWasOff(state.jobs[item.slug]?.research) && { webSearch: 'off' }),
         published: state.published.some((entry) => entry.slug === item.slug), local: Boolean(state.episodes[item.slug]),
       })), series: Object.values(state.series), routines, usage, workflow, listener,
-      model: studioModel, mock, canGenerate, inboxAvailable, preferenceOptions, daysText,
+      model: studioModel, mock, canGenerate, setupHelp, inboxAvailable, preferenceOptions, daysText,
       connections: connectionDetails(), publishing: service.publishing, publishHelp, zone,
     };
   }

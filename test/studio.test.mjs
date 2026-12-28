@@ -14,7 +14,7 @@ import { inspectMp3 } from '../cli/render.mjs';
 import { run } from '../cli/system.mjs';
 
 const config = {
-  author: 'Taylor Example', ttsModel: 'gemini-3.8-flash-tts', studio: { listener: 'Robin Example' },
+  author: 'Taylor Example', ttsModel: 'gemini-3.8-flash-tts', studio: { model: 'gemini-3-test', listener: 'Robin Example' },
 };
 const empty = async (t) => {
   const dir = await mkdtemp(join(tmpdir(), 'studio-test-'));
@@ -80,7 +80,7 @@ test('Gemini SSE handles split UTF-8, hides thoughts and captures tool calls, so
   ];
   const bytes = Buffer.from(expected.map((item) => 'data: ' + JSON.stringify(item) + '\r\n\r\n').join(''));
   const gemini = makeGemini({
-    key: 'fixture', model: 'gemini-4-neon', onUsage: (...args) => calls.push(args),
+    key: 'fixture', model: 'gemini-3-test', onUsage: (...args) => calls.push(args),
     fetcher: async (url, options) => {
       assert.match(url, /:streamGenerateContent\?alt=sse$/);
       assert.doesNotMatch(url, /fixture/);
@@ -95,7 +95,7 @@ test('Gemini SSE handles split UTF-8, hides thoughts and captures tool calls, so
   assert.deepEqual(actual, ['Voilà']);
   assert.equal(result.parts.at(-1).functionCall.name, 'propose_episode');
   assert.deepEqual(result.sources, [{ title: 'Source', url: 'https://example.com/' }]);
-  assert.deepEqual(calls, [['gemini-4-neon', { promptTokenCount: 10, candidatesTokenCount: 7 }, 1]]);
+  assert.deepEqual(calls, [['gemini-3-test', { promptTokenCount: 10, candidatesTokenCount: 7 }, 1]]);
 });
 
 test('public podcast metadata is plain text and private address ranges are excluded', () => {
@@ -157,6 +157,19 @@ test('missing Gemini key reports setup without making a request', async (t) => {
   const studio = await makeStudio({ dir, config, mock: false });
   assert.equal(studio.snapshot().canGenerate, false);
   await assert.rejects(studio.action({ type: 'chat-send', text: 'Research an episode' }), /GEMINI_API_KEY/);
+});
+
+test('Studio has no default writing model and never calls Gemini without one', async (t) => {
+  let calls = 0;
+  const studio = await makeStudio({
+    dir: await empty(t), config: { ...config, studio: {} }, mock: false, apiKey: 'fixture',
+    geminiFetcher: async () => { calls++; throw new Error('Unexpected Gemini call'); },
+  });
+  assert.equal(studio.snapshot().canGenerate, false);
+  assert.match(studio.snapshot().setupHelp, /studio\.model/);
+  await assert.rejects(studio.action({ type: 'chat-send', text: 'Research an episode' }), /studio\.model/);
+  await assert.rejects(makeGemini({ key: 'fixture', fetcher: async () => { calls++; } })({ contents: [] }), /studio\.model/);
+  assert.equal(calls, 0);
 });
 
 test('a missed scheduled slot catches up once and can add the generated episode to the mock feed', { timeout: 12_000 }, async (t) => {

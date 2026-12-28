@@ -22,9 +22,9 @@ on:
           - uk
           - us
       editor_model:
-        description: 'Gemini model used when no custom bot draft is in Kody.'
+        # Still accepted because GitHub rejects triggers that send an unknown input.
+        description: 'Ignored. Days without a bot draft in Kody are skipped.'
         required: false
-        default: gemini-4-neon
         type: string
       force:
         description: 'Re-render and republish even if this date was already published.'
@@ -112,14 +112,12 @@ jobs:
           KODY_API_TOKEN: ${{ secrets.KODY_API_TOKEN }}
           INPUT_DATE: ${{ inputs.date }}
           INPUT_CAST: ${{ inputs.cast }}
-          INPUT_EDITOR_MODEL: ${{ inputs.editor_model }}
           INPUT_FORCE: ${{ inputs.force }}
           INPUT_DRY_RUN: ${{ inputs.dry_run }}
         run: |
           args=(bin/pod.mjs daily --json)
           if [ -n "$INPUT_DATE" ]; then args+=(--date "$INPUT_DATE"); fi
           if [ -n "$INPUT_CAST" ]; then args+=(--cast "$INPUT_CAST"); fi
-          if [ -n "$INPUT_EDITOR_MODEL" ]; then args+=(--editor-model "$INPUT_EDITOR_MODEL"); fi
           if [ "$INPUT_FORCE" = "true" ]; then args+=(--force); fi
           if [ "$INPUT_DRY_RUN" = "true" ]; then args+=(--dry-run); fi
           # Episode content, source links and provider errors can contain private data.

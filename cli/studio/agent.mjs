@@ -93,10 +93,10 @@ export const flatEpisodes = (state) => [...new Map([
   ...Object.values(state.episodes).map((value) => [value.slug, value]),
 ]).values()].sort((a, b) => Date.parse(b.date) - Date.parse(a.date));
 
-export function makeAgent({ store, mock, gemini, episodes, attachments, inboxAvailable, canGenerate, confirmation, zone, searchBudget, publicShow = showDetails }) {
+export function makeAgent({ store, mock, gemini, episodes, attachments, inboxAvailable, canGenerate, setupHelp, confirmation, zone, searchBudget, publicShow = showDetails }) {
   const active = new Map();
   const drafts = new Map();
-  const generateError = 'Set GEMINI_API_KEY or add gemini-api-key to your macOS Keychain, then restart Studio. For an offline demo, use pod studio --mock.';
+  const generateError = `${setupHelp} For an offline demo, use pod studio --mock.`;
   const assertGenerate = () => { if (!canGenerate) throw requestError(generateError, 503); };
   const chatAt = (state, id) => {
     if (!Object.hasOwn(state.chats, id)) throw requestError('This conversation could not be found.', 404);

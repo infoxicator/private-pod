@@ -9,7 +9,7 @@ const REPO_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
  * today's Daily Show episode immediately.
  * Call this from your chief editor bot (e.g. ChatGPT Dot) right after calling `submitDraft` or `submitBriefing`.
  *
- * @param opts - Optional `{ date?: 'YYYY-MM-DD', cast?: 'bots' | 'uk' | 'us', force?: boolean, dryRun?: boolean, editorModel?: string, repo?: 'owner/repo' }`. Unknown keys are rejected.
+ * @param opts - Optional `{ date?: 'YYYY-MM-DD', cast?: 'bots' | 'uk' | 'us', force?: boolean, dryRun?: boolean, repo?: 'owner/repo' }`. Unknown keys are rejected.
  * @returns `{ ok: true, dispatched: true, repo, date, cast, force, dryRun, workflowUrl }`.
  * @example
  * import triggerPublish from 'kody:@rubencasas/podcast-inbox/trigger-publish'
@@ -17,7 +17,7 @@ const REPO_PATTERN = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
  */
 export default async function triggerPublish(opts = {}) {
   assertPlainObject(opts, 'opts');
-  assertAllowedKeys(opts, ['date', 'cast', 'force', 'dryRun', 'editorModel', 'repo'], 'opts');
+  assertAllowedKeys(opts, ['date', 'cast', 'force', 'dryRun', 'repo'], 'opts');
 
   const repo = typeof opts.repo === 'string' && opts.repo.trim() ? opts.repo.trim() : DEFAULT_REPO;
   if (!REPO_PATTERN.test(repo)) {
@@ -33,9 +33,6 @@ export default async function triggerPublish(opts = {}) {
   }
   const force = Boolean(opts.force ?? false);
   const dryRun = Boolean(opts.dryRun ?? false);
-  const editorModel = typeof opts.editorModel === 'string' && opts.editorModel.trim()
-    ? opts.editorModel.trim()
-    : 'gemini-4-neon';
 
   const gh = await credential('github-actions');
   const res = await gh.fetch(dispatchUrl, {
@@ -51,7 +48,6 @@ export default async function triggerPublish(opts = {}) {
       inputs: {
         date,
         cast,
-        editor_model: editorModel,
         force: String(force),
         dry_run: String(dryRun),
       },
@@ -71,7 +67,6 @@ export default async function triggerPublish(opts = {}) {
     cast,
     force,
     dryRun,
-    editorModel,
     workflowUrl: workflowWebUrl,
   };
 }

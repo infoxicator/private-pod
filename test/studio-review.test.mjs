@@ -12,7 +12,7 @@ import { searchLimit, usageCost } from '../cli/studio/costs.mjs';
 import { resolveSources } from '../cli/studio/research.mjs';
 import { planOf } from '../cli/studio/episodes.mjs';
 
-const config = { author: 'Sam Example', ttsModel: 'gemini-3.8-flash-tts', studio: { timeZone: 'Europe/London' } };
+const config = { author: 'Sam Example', ttsModel: 'gemini-3.8-flash-tts', studio: { model: 'gemini-3-test', timeZone: 'Europe/London', prices: { 'gemini-3-test': [3, 15, 0.15] } } };
 async function directory(t) {
   const dir = await mkdtemp(join(tmpdir(), 'studio-review-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
@@ -71,7 +71,7 @@ test('tool continuation supports Gemini function-only, grounding-only and combin
   for (const fixture of fixtures) {
     let rounds = 0;
     const called = [], sources = [], pieces = [];
-    const gemini = makeGemini({ key: 'fixture', model: 'gemini-4-neon', fetcher: async (_, options) => {
+    const gemini = makeGemini({ key: 'fixture', model: 'gemini-3-test', fetcher: async (_, options) => {
       const request = JSON.parse(options.body);
       const first = rounds++ === 0;
       if (!first) {
@@ -112,7 +112,7 @@ test('grounding sources resolve concurrently, deduplicate canonical URLs and dis
   ]);
   assert.equal(searchLimit(config), 6);
   assert.equal(searchLimit({ studio: { maxSearchQueries: 0 } }), 0);
-  assert.equal(usageCost(config, [{ model: 'gemini-4-neon', input: 0, output: 0, cached: 0, searches: 15 }]).searchUsd, 0.21);
+  assert.equal(usageCost(config, [{ model: 'gemini-3-test', input: 0, output: 0, cached: 0, searches: 15 }]).searchUsd, 0.21);
 });
 
 test('chat can combine current research with a weekday routine proposal, and only a click changes state', async (t) => {

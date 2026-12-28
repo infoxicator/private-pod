@@ -14,7 +14,7 @@ import { makeGemini, textPart, turn } from '../cli/studio/gemini.mjs';
 import { planOf } from '../cli/studio/episodes.mjs';
 import { fakeGemini } from '../test-support/gemini.mjs';
 
-const config = { author: 'Sam Example', ttsModel: 'gemini-3.8-flash-tts', studio: { timeZone: 'Europe/London' } };
+const config = { author: 'Sam Example', ttsModel: 'gemini-3.8-flash-tts', studio: { model: 'gemini-3-test', timeZone: 'Europe/London', prices: { 'gemini-3-test': [3, 15, 0.15] } } };
 async function directory(t) {
   const dir = await mkdtemp(join(tmpdir(), 'pod-review-'));
   t.after(() => rm(dir, { recursive: true, force: true }));
@@ -276,7 +276,7 @@ test('takeaways stop on word or sentence boundaries and estimates share the epis
 test('thinking and answer tokens share a limit, and truncation doubles that limit exactly once', async () => {
   const caps = [], metered = [];
   const gemini = makeGemini({
-    key: 'fixture', model: 'gemini-4-neon',
+    key: 'fixture', model: 'gemini-3-test',
     fetcher: async (_, { body }) => {
       const request = JSON.parse(body);
       caps.push(request.generationConfig.maxOutputTokens);
@@ -297,7 +297,7 @@ test('thinking and answer tokens share a limit, and truncation doubles that limi
 test('grounded research can keep a capped answer when the citations are usable', async () => {
   const caps = [];
   const gemini = makeGemini({
-    key: 'fixture', model: 'gemini-4-neon',
+    key: 'fixture', model: 'gemini-3-test',
     fetcher: async (_, { body }) => {
       const request = JSON.parse(body);
       caps.push(request.generationConfig.maxOutputTokens);

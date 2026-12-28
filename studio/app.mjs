@@ -762,7 +762,7 @@ function renderChat(id, first) {
     ui.top.replaceChildren(
       ...[
         id !== 'main' && E('div', { class: 'chat-titlebar' }, heading(chat.title), chatMenu(chat)),
-        !state.canGenerate && box(heading('Connect Gemini to start'), fact('Set GEMINI_API_KEY or save gemini-api-key to the macOS Keychain, then restart Studio. Use pod studio --mock for a local demo.')),
+        !state.canGenerate && box(heading('Set up Gemini to start'), fact(state.setupHelp + ' Use pod studio --mock for a local demo.')),
         showWelcome ? welcome(true, chat.messages.length === 0 && id === 'main')
           : E('div', { class: 'back-ideas' }, linkButton('Conversation starters', () => {
             ui.choices = true; renderChat(id, false); ui.scroller.scrollTop = 0;

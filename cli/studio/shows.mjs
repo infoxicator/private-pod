@@ -41,7 +41,7 @@ export async function externalText(input, signal, { maxBytes = 5_000_000, previe
       const req = request(url, {
         signal, agent: false, autoSelectFamily: false,
         lookup: (_host, _opts, cb) => cb(null, chosen.address, chosen.family),
-        headers: { accept: preview ? 'text/html, text/plain, application/rss+xml, application/xml' :
+        headers: { accept: preview ? 'text/html, text/plain, application/pdf, application/rss+xml, application/xml' :
           'application/json, application/rss+xml, application/xml, text/xml, text/html',
           ...(preview ? { range: `bytes=0-${maxBytes - 1}` } : {}) },
       }, resolve);
@@ -70,7 +70,7 @@ export async function externalText(input, signal, { maxBytes = 5_000_000, previe
       }
       chunks.push(chunk);
     }
-    return { text: Buffer.concat(chunks).toString('utf8'), url: url.href };
+    return { text: Buffer.concat(chunks).toString('utf8'), url: url.href, status: res.statusCode, contentType: res.headers['content-type'], disposition: res.headers['content-disposition'] };
   }
   throw new Error('The show link redirects too many times.');
 }
@@ -87,14 +87,15 @@ async function raceLookup(hostname, signal) {
 }
 
 export function plain(value) {
-  const entities = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ' };
+  const entities = { amp: '&', quot: '"', apos: "'", lt: '<', gt: '>', nbsp: ' ', bull: '•', middot: '·',
+    mdash: '—', ndash: '–', hellip: '…', lsquo: '‘', rsquo: '’', ldquo: '“', rdquo: '”', copy: '©' };
   return value.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1').replace(/<[^>]*>/g, ' ')
     .replace(/&(#x[\da-f]+|#\d+|\w+);/gi, (all, entity) => {
       if (entity.startsWith('#')) {
         const code = /^#x/i.test(entity) ? Number.parseInt(entity.slice(2), 16) : Number(entity.slice(1));
         return code > 0 && code <= 0x10ffff ? String.fromCodePoint(code) : '';
       }
-      return entities[entity] ?? all;
+      return Object.hasOwn(entities, entity.toLowerCase()) ? entities[entity.toLowerCase()] : all;
     }).replace(/\s+/g, ' ').trim();
 }
 

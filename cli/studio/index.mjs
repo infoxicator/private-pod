@@ -14,7 +14,7 @@ import { introductoryTts, planCost, searchLimit, tokenPrice, usageCost } from '.
 
 const daysText = 'Routines run while Studio is open. If a run was missed, Studio catches up once next time it opens. A macOS schedule can also run them in the background.';
 
-export async function makeStudio({ dir, config, mock, apiKey, inboxToken, feedAccess = () => feedToken(config, false), storageFactory, geminiFetcher, ttsFetcher }) {
+export async function makeStudio({ dir, config, mock, apiKey, inboxToken, feedAccess = () => feedToken(config, false), storageFactory, geminiFetcher, ttsFetcher, publicShow }) {
   const store = await openStore(dir);
   const attachments = attachmentStore(dir);
   const studioModel = config.studio?.model || 'gemini-4-neon';
@@ -61,7 +61,7 @@ export async function makeStudio({ dir, config, mock, apiKey, inboxToken, feedAc
     listener, searchBudget, storageFactory, feedAccess, ttsFetcher,
     getInbox: async () => !mock && inboxAvailable ? fetchKodyInbox({ packageId: config.kody.packageId, token: inboxToken }) : null,
   });
-  const agent = makeAgent({ store, mock, gemini, episodes, attachments, inboxAvailable, canGenerate, confirmation, zone, searchBudget });
+  const agent = makeAgent({ store, mock, gemini, episodes, attachments, inboxAvailable, canGenerate, confirmation, zone, searchBudget, publicShow });
 
   if (mock && !store.data.mockFixture) {
     const slug = 'preview-daily-show';
@@ -88,7 +88,8 @@ export async function makeStudio({ dir, config, mock, apiKey, inboxToken, feedAc
     const state = store.data;
     const chats = Object.fromEntries(Object.entries(state.chats).map(([id, chat]) => [id, {
       ...chat, messages: chat.messages.map(({ context, ...item }) => {
-        if (item.kind === 'plan') return { ...item, estimate: planCost(config, item.plan.minutes, mock) };
+        if (item.kind === 'plan') return { ...item, estimate: planCost(config, item.plan.minutes, mock, searchBudget,
+          Boolean(context?.fileIds?.length || context?.kody || context?.travel || context?.show || context?.previous)) };
         if (item.kind === 'confirmation') {
           const { payload, ...publicPreview } = item.preview;
           return { ...item, preview: publicPreview };
@@ -98,7 +99,9 @@ export async function makeStudio({ dir, config, mock, apiKey, inboxToken, feedAc
     }]));
     const jobs = Object.fromEntries(Object.entries(state.jobs).map(([id, job]) => [id, {
       slug: job.slug, title: job.plan.title, plan: job.plan, stage: job.stage, status: job.status,
-      voiced: job.voiced, total: job.total, error: job.error, publishError: job.publishError, daily: job.context.daily,
+      voiced: job.voiced, total: job.total, error: job.error, detail: job.detail,
+      stageStartedAt: job.stageStartedAt ?? job.created,
+      cost: usageCost(config, Object.values(job.usage ?? {})), publishError: job.publishError, daily: job.context.daily,
       routineTime: job.context.time,
     }]));
     const usage = Object.values(state.usage).map((row) => ({ ...row, usd: tokenPrice(config, row) }));
@@ -221,6 +224,7 @@ export async function makeStudio({ dir, config, mock, apiKey, inboxToken, feedAc
   async function confirmTool(chatId, id, autoPublish) {
     const actionBody = await store.change((state) => {
       const card = state.chats[existingChat(chatId)]?.messages.find((item) => item.kind === 'confirmation' && item.id === id);
+      if (card?.replaced) throw requestError('This confirmation was replaced. Use the newer card.');
       if (!card || card.confirmed || card.confirming || card.dismissed) throw requestError('This confirmation is no longer available.');
       const payload = { ...card.preview.payload };
       if (payload.type === 'routine-save' && typeof autoPublish === 'boolean') payload.autoPublish = autoPublish;
@@ -296,7 +300,7 @@ export async function makeStudio({ dir, config, mock, apiKey, inboxToken, feedAc
       existingChat(chatId);
       await store.change((state) => {
         const card = state.chats[chatId].messages.find((item) => item.kind === 'confirmation' && item.id === id);
-        if (card && !card.confirmed && !card.confirming) card.dismissed = true;
+        if (card && !card.confirmed && !card.confirming && !card.replaced) card.dismissed = true;
       });
       return;
     }

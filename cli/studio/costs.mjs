@@ -25,13 +25,27 @@ export function usageCost(config, rows = []) {
     unknownRate: rows.some((row) => tokenPrice(config, row) === null && (row.input || row.output)) };
 }
 
-export function planCost(config, minutes, mock, maxSearches = searchLimit(config)) {
-  if (mock) return { usd: 0, searches: maxSearches };
+export function scriptBudget(minutes) {
+  const words = Math.max(105, Math.round((minutes * 60 - 14) * 2.4));
+  return { words, draft: Math.max(1300, Math.ceil(words * 4.4 + 520)), research: 1350 };
+}
+
+export function rewriteBudget(budget, affectedWords) {
+  return Math.min(budget.draft, Math.max(750, Math.ceil(affectedWords * 4.4 + 350)));
+}
+
+export function planCost(config, minutes, mock, maxSearches = searchLimit(config), background = false) {
+  if (mock) return { usd: 0, withRepairUsd: 0, searches: maxSearches };
   const model = config.studio?.model || 'gemini-4-neon';
   const ttsModel = config.ttsModel;
-  return usageCost(config, [
-    { model, input: 3200 + minutes * 400, output: 1800 + minutes * 400, cached: 0, searches: maxSearches },
+  const budget = scriptBudget(minutes);
+  const rows = [
+    { model, input: 3300 + minutes * 360 + (background ? 2200 : 0), output: budget.draft + (maxSearches ? budget.research : 0) + (background ? 1100 : 0), cached: 0, searches: maxSearches },
     { model: ttsModel, introductoryTts: introductoryTts(ttsModel),
       input: Math.ceil(minutes * 240), output: minutes * 60 * 25, cached: 0, searches: 0 },
-  ]);
+  ];
+  const base = usageCost(config, rows);
+  const repair = usageCost(config, [...rows,
+    { model, input: 2200, output: rewriteBudget(budget, budget.words), cached: 0, searches: 0 }]);
+  return { ...base, withRepairUsd: repair.usd };
 }

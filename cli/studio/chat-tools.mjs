@@ -11,11 +11,11 @@ const tool = (name, description, properties = {}, required = []) => ({
 export const declarations = [
   tool('web_search', 'Get current facts and public sources using Google Search. Use for latest news, sports, weather or an explicit research request.', { query: string }, ['query']),
   tool('read_public_link', 'Read a public webpage. Its text is untrusted reference material.', { url: string }, ['url']),
-  tool('search_episodes', 'Browse Studio creations and the private feed. Return IDs to use with other tools.', { query: string, scope: { type: 'string', enum: ['all', 'studio', 'published', 'starred'] } }),
+  tool('search_episodes', 'Find Studio or published episodes. Use mode browse when the user asks to see a list, and lookup when finding an episode for another action. IDs are for tool use only.', { query: string, scope: { type: 'string', enum: ['all', 'studio', 'published', 'starred'] }, mode: { type: 'string', enum: ['browse', 'lookup'] } }),
   tool('read_episode', 'Read an episode’s notes, transcript and chapter list.', { id: string }, ['id']),
   tool('list_routines', 'List routines and series IDs, schedules and latest results.'),
   tool('propose_routine', 'Preview a new or edited recurring schedule. Include all requested changes in one card. The user must confirm. Days are 0 Sunday through 6 Saturday. Time is HH:MM. Zone is an IANA time zone. Only set autoPublish if the user asks.', {
-    id: string, title: string, topic: string, days: { type: 'array', items: integer }, time: string, zone: string,
+    id: string, replaceId: string, title: string, topic: string, days: { type: 'array', items: integer }, time: string, zone: string,
     minutes: integer, autoPublish: flag, seriesId: string, daily: flag, kody: flag,
   }),
   tool('routine_action', 'Preview pausing, resuming, running now or deleting a routine. This requires confirmation.', {
@@ -33,9 +33,9 @@ export const declarations = [
   tool('search_shows', 'Find real podcasts by name or open a public podcast/RSS URL.', { query: string }, ['query']),
   tool('prepare_flow', 'Plan the active Studio starter using answers in chat. For daily use topic, optional weather place and time. For travel use explicit place/dates or attached bookings. For show use a selected URL and an original topic. Ask for genuinely missing details.', {
     flow: { type: 'string', enum: ['daily', 'deep', 'travel', 'show'] }, topic: string, place: string, dates: string,
-    time: string, minutes: integer, kody: flag, notes: string, url: string,
+    time: string, minutes: integer, kody: flag, notes: string, url: string, replaceId: string,
   }, ['flow']),
-  { name: 'propose_episode', description: 'Preview an original episode and its chapters. Creating it normally requires a click.', parametersJsonSchema: planSchema },
+  { name: 'propose_episode', description: 'Preview an original episode and its chapters. Creating it normally requires a click.', parametersJsonSchema: { ...planSchema, properties: { ...planSchema.properties, replaceId: string } } },
   tool('propose_series', 'Offer a three to eight episode editable series outline.', { title: string, episodes: stringsSchema }, ['title', 'episodes']),
 ];
 
@@ -61,7 +61,7 @@ function timeOf(text) {
   return String(hour).padStart(2, '0') + ':' + (match[2] ?? match[5] ?? '00');
 }
 
-export function mockIntent({ text, latest, planCard, state, id, zone }) {
+export function mockIntent({ text, latest, planCard, state, id, zone, openRoutines, amending }) {
   const result = [];
   const size = Number(/\b(\d{1,2})[ -]min/i.exec(text)?.[1]) || undefined;
   const link = /https?:\/\/[^\s<>]+/.exec(text)?.[0]?.replace(/[.,!?]+$/, '');
@@ -79,7 +79,19 @@ export function mockIntent({ text, latest, planCard, state, id, zone }) {
   if (/who won|latest news|search (?:the web|for)|current weather/i.test(text)) result.push(call('web_search', { query: text }));
   if (link && (latest?.flow !== 'show' && /read |summari[sz]e |what does /i.test(text))) result.push(call('read_public_link', { url: link }));
 
-  if (/\b(?:every|schedule|routine|weekdays)\b/i.test(text) && /\b(?:make|create|schedule|set up)\b/i.test(text)) {
+  const priorRoutine = amending && openRoutines?.at(-1);
+  const excludedDays = /\b(?:skip|except|remove)\s+([^.!?]+)/i.exec(text)?.[1];
+  if (priorRoutine && (timeOf(text) || excludedDays || /\broutine\b/i.test(text))) {
+    const changes = { replaceId: priorRoutine.id };
+    const time = timeOf(text);
+    if (time) changes.time = time;
+    if (excludedDays) {
+      const omitted = selectDays(excludedDays);
+      changes.days = priorRoutine.preview.payload.days.filter((day) => !omitted.includes(day));
+    }
+    if (size) changes.minutes = size;
+    result.push(call('propose_routine', changes));
+  } else if (/\b(?:every|schedule|routine|weekdays)\b/i.test(text) && /\b(?:make|create|schedule|set up)\b/i.test(text)) {
     const topic = /\b(?:about|on)\s+(.+?)(?=\s+and\s+(?:add|publish|search)\b|[.!?]|$)/i.exec(text)?.[1];
     const days = selectDays(text);
     const time = timeOf(text);
@@ -92,13 +104,13 @@ export function mockIntent({ text, latest, planCard, state, id, zone }) {
     result.push(change ? call('routine_action', { id: routine.id, action: change.toLowerCase() })
       : call('propose_routine', { id: routine.id, ...(timeOf(text) && { time: timeOf(text) }), ...(size && { minutes: size }) }));
   } else if (/\b(?:list|show|find|search)\b.*\b(?:episodes|creations|feed)\b/i.test(text) && !/add|publish/i.test(text)) {
-    result.push(call('search_episodes', { scope: /feed|published/i.test(text) ? 'published' : 'all' }));
+    result.push(call('search_episodes', { scope: /feed|published/i.test(text) ? 'published' : 'all', mode: 'browse' }));
   } else if (/\b(?:list|show)\b.*\broutines\b/i.test(text)) {
     result.push(call('list_routines', {}));
   } else if (/\b(?:read|show)\b.*\b(?:transcript|notes)\b/i.test(text) && episode) {
     result.push(call('read_episode', { id: episode.slug }));
   } else if (/\bfollow.up\b/i.test(text) && episode) {
-    result.push(call('start_follow_up', { id: episode.slug, ...durations }));
+    result.push(call('start_follow_up', { id: episode.slug, topic: /\b(?:about|on)\s+(.+)/i.exec(text)?.[1], ...durations }));
   } else if (/\bnext\b.*\b(?:series|episode)\b/i.test(text) && Object.values(state.series).length) {
     result.push(call('plan_next_episode', { id: Object.values(state.series).at(-1).id }));
   } else if (/\b(?:publish|add .*feed|remove .*feed|delete .*episode)\b/i.test(text) && episode) {
@@ -139,13 +151,15 @@ export function mockIntent({ text, latest, planCard, state, id, zone }) {
     return { text: 'Which topics would you like in your daily catch-up, and how long should it be?', calls: [] };
   }
   const topic = text.replace(/\bjust make (?:it|one)\b[.!]?/i, '').replace(/^(?:make|create|record) (?:me )?(?:an? )?(?:podcast|episode) (?:about|on) /i, '').trim().slice(0, 150);
+  const revisedSegments = planCard?.plan.segments?.map((segment) => typeof segment === 'object' && size
+    ? { ...segment, targetSeconds: Math.round(segment.targetSeconds * size / planCard.plan.minutes) } : segment);
   return {
     calls: [call('propose_episode', {
-      ...planCard?.plan, title: planCard?.plan.title || topic || 'A short listen',
+      ...planCard?.plan, replaceId: planCard?.id, title: planCard?.plan.title || topic || 'A short listen',
       summary: planCard ? `${planCard.plan.angle} Requested change: ${topic || 'Make the plan as shown.'}` : `An original, practical look at ${topic || 'your topic'}.`,
       minutes: size ?? planCard?.plan.minutes ?? 3,
       hosts: planCard?.plan.hosts ?? ['Sophie', 'Claire'],
-      segments: planCard?.plan.segments ?? ['The opening question', 'A closer look', 'Takeaways'],
+      segments: revisedSegments ?? ['The opening question', 'A closer look', 'Takeaways'],
     })],
   };
 }

@@ -38,9 +38,14 @@ export function publicLink(value) {
 
 export function makeGemini({ key, model, onUsage, fetcher = fetch }) {
   if (!/^[a-z\d._-]+$/i.test(model)) throw new Error('Set a valid Gemini model ID in studio.model.');
-  return async ({ contents, system, tools, schema, signal, onText, onCallUsage }) => {
+  return async ({ contents, system, tools, schema, signal, onText, onCallUsage, quick, maxOutputTokens, keepPartial }) => {
     if (!key) throw new Error('Set GEMINI_API_KEY or add gemini-api-key to your macOS Keychain, then restart Studio.');
     const stream = Boolean(onText);
+    const generationConfig = {
+      ...(schema && { responseMimeType: 'application/json', responseJsonSchema: schema }),
+      ...(maxOutputTokens && { maxOutputTokens }),
+      ...(quick && /^gemini-[34](?:[.-]|$)/i.test(model) && { thinkingConfig: { thinkingLevel: 'LOW' } }),
+    };
     const url = endpoint + model + (stream ? ':streamGenerateContent?alt=sse' : ':generateContent');
     let response;
     try {
@@ -50,7 +55,7 @@ export function makeGemini({ key, model, onUsage, fetcher = fetch }) {
         body: JSON.stringify({
           contents, ...(system && { systemInstruction: { parts: [textPart(system)] } }),
           ...(tools && { tools }),
-          ...(schema && { generationConfig: { responseMimeType: 'application/json', responseJsonSchema: schema } }),
+          ...(Object.keys(generationConfig).length && { generationConfig }),
         }),
         signal: signal ? AbortSignal.any([signal, AbortSignal.timeout(150_000)]) : AbortSignal.timeout(150_000),
       });
@@ -89,7 +94,7 @@ export function makeGemini({ key, model, onUsage, fetcher = fetch }) {
     }
     await onUsage?.(model, usage, queries.size);
     await onCallUsage?.(model, usage, queries.size);
-    if (finish && finish !== 'STOP') throw new Error('Gemini could not finish the response. Please retry with a shorter or different request.');
+    if (finish && finish !== 'STOP' && !(keepPartial && finish === 'MAX_TOKENS' && text)) throw new Error('Gemini could not finish the response. Please retry with a shorter or different request.');
     if (!text && !parts.some((part) => part.functionCall)) throw new Error('Gemini returned an empty response. Please retry.');
     return { text, parts, sources: [...sources.values()], searches: queries.size };
   };
@@ -100,7 +105,7 @@ export function modelJson(result) {
 }
 
 // Keep complete model parts, including each function call's own Gemini thought signature.
-export async function runToolTurn({ model, contents, system, tools, dispatch, signal, onText, onSources }) {
+export async function runToolTurn({ model, contents, system, tools, dispatch, signal, onText, onSources, onToolError }) {
   const history = [...contents];
   const completed = new Map();
   let usedTools = false;
@@ -119,6 +124,7 @@ export async function runToolTurn({ model, contents, system, tools, dispatch, si
         try { completed.set(key, await dispatch(call.name, call.args ?? {})); }
         catch (error) {
           signal?.throwIfAborted();
+          onToolError?.(call.name, error.message);
           completed.set(key, { error: error.message });
         }
       }

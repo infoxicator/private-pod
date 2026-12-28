@@ -8,7 +8,7 @@ import { root } from '../config.mjs';
 import { slugFormat } from '../episodes.mjs';
 import { requestError } from './agent.mjs';
 
-const rootFiles = new Set(['/', '/app.mjs', '/icons.mjs', '/style.css', '/manifest.webmanifest', '/service-worker.mjs']);
+const rootFiles = new Set(['/', '/app.mjs', '/icons.mjs', '/markdown.mjs', '/vendor/marked.mjs', '/style.css', '/manifest.webmanifest', '/service-worker.mjs']);
 const mime = {
   '.html': 'text/html; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.webp': 'image/webp', '.png': 'image/png', '.webmanifest': 'application/manifest+json',
@@ -123,7 +123,9 @@ export async function listenStudio({ port, events, snapshot, action, episodes })
       }
       if (read && (rootFiles.has(path) || /^\/assets\/[a-z0-9-]+\.(webp|png)$/.test(path))) {
         const file = path === '/' ? 'index.html' : path.slice(1);
-        const body = await readFile(join(root, 'studio', file));
+        const location = path === '/vendor/marked.mjs'
+          ? join(root, 'node_modules', 'marked', 'lib', 'marked.esm.js') : join(root, 'studio', file);
+        const body = await readFile(location);
         res.writeHead(200, { 'content-type': mime[extname(file)] ?? 'application/octet-stream' });
         return res.end(req.method === 'HEAD' ? undefined : body);
       }

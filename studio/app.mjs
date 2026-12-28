@@ -1,4 +1,7 @@
 import { cover, icon } from './icons.mjs';
+import { Lexer } from '/vendor/marked.mjs';
+import { childNodes, renderMarkdown, safeHTTP } from './markdown.mjs';
+const markdown = (source) => renderMarkdown(source, document, (value, options) => Lexer.lex(value, options));
 
 const glyphs = { '◧': 'panel', '⊕': 'newChat', '✧': 'lightbulb', '◷': 'clock', '▱': 'folder', '≡': 'menu',
   '◦': 'chat', '···': 'more', '+': 'plus', '↑': 'arrow', '×': 'close', '☰': 'menu', '☆': 'star',
@@ -14,9 +17,7 @@ function element(tag, attrs, ...children) {
     else if (key === 'value') el.value = value;
     else el.setAttribute(key, value === true ? '' : value);
   }
-  for (const child of children.flat(Infinity)) {
-    if (child !== null && child !== undefined && child !== false) el.append(child);
-  }
+  el.append(...childNodes(...children));
   return el;
 }
 const E = element;
@@ -42,13 +43,6 @@ const option = (value, label, selected) => E('option', { value, selected }, labe
 const select = (name, choices, value, attrs = {}) => E('select', { name, ...attrs },
   choices.map(([v, label]) => option(v, label, String(v) === String(value))));
 const checkbox = (name, label, checked = false) => E('label', { class: 'check' }, input(name, 'yes', { type: 'checkbox', checked }), label);
-const safeHTTP = (candidate) => {
-  try {
-    const url = new URL(candidate);
-    if (['http:', 'https:'].includes(url.protocol) && !url.username && !url.password &&
-        !(url.hostname === 'vertexaisearch.cloud.google.com' && url.pathname.startsWith('/grounding-api-redirect'))) return url.href;
-  } catch { /* Text without a valid link remains plain text. */ }
-};
 const external = (label, href) => safeHTTP(href)
   ? E('a', { href: safeHTTP(href), target: '_blank', rel: 'noreferrer noopener' }, label)
   : E('span', {}, label);
@@ -146,7 +140,7 @@ function dialog(label, ...contents) {
   const h = heading(label);
   h.id = 'dialog-heading';
   modal.setAttribute('aria-labelledby', h.id);
-  modal.replaceChildren(E('header', { class: 'dialog-head' }, h, iconButton('Close dialog', '×', () => modal.close())), ...contents);
+  modal.replaceChildren(E('header', { class: 'dialog-head' }, h, iconButton('Close dialog', '×', () => modal.close())), ...childNodes(contents));
   modal.showModal();
 }
 function confirmAction(label, detail, type, values, done) {
@@ -265,7 +259,7 @@ function renderSidebar() {
       navButton('Creations', '▱', () => go('creations'), route === 'creations' || route.startsWith('episode/'))),
     E('footer', { class: 'sidebar-footer' }, footerMenu));
   $('#mobile-header').replaceChildren(iconButton('Open navigation', '☰', () => { drawer = true; render(); sidebar.querySelector('button')?.focus(); }),
-    E('strong', {}, 'Pod Studio'), state.mock && E('span', { class: 'mode-pill' }, 'Mock'));
+    E('strong', {}, 'Pod Studio'), ...childNodes(state.mock ? E('span', { class: 'mode-pill' }, 'Mock') : null));
 }
 
 function feedbackDialog() {
@@ -307,7 +301,7 @@ function settingsDialog() {
     }),
     heading('Standing preferences'),
     state.settings.preferences.length ? E('ul', { class: 'plain-list' }, state.settings.preferences.map((item) =>
-      E('li', { class: 'list-line' }, E('div', {}, item.text && text(item.text), item.tags.length && fact(item.tags.map((key) => tags[key]).join(' · '))),
+      E('li', { class: 'list-line' }, E('div', {}, item.text && text(item.text), item.tags.length > 0 && fact(item.tags.map((key) => tags[key]).join(' · '))),
         button('Delete', () => act('feedback-delete', { id: item.id }, settingsDialog))))) : fact('No preferences saved yet.'),
     linkButton('Add feedback', feedbackDialog));
 }
@@ -413,7 +407,8 @@ function composer(id) {
     sending = true;
     reflect();
     try {
-      await request('chat-send', { chatId: id, text: draft, files: await Promise.all(files.map(uploadData)) });
+      await request('chat-send', { chatId: id, text: draft, files: await Promise.all(files.map(uploadData)), targetPlan: chatUI?.targetPlan });
+      if (chatId() === id && chatUI) chatUI.targetPlan = undefined;
       message.value = '';
       composerFiles.delete(id);
       resize();
@@ -538,13 +533,14 @@ function planCard(item, id) {
       : E('li', {}, E('strong', {}, segment.title),
         E('small', {}, [segment.summary, segment.hosts?.join(' & '), segment.targetSeconds ? formatTime(segment.targetSeconds) + ' target' : ''].filter(Boolean).join(' · '))))) : null,
     item.estimate && fact(state.mock ? 'Estimated cost ' + money(0) + ' in mock mode' :
-      `Estimated cost ${money(item.estimate.usd)} · includes up to ${item.estimate.searches} web queries at the standard rate`),
-    !item.used && row(button('Create', () => act('create', { chatId: id, id: item.id }, () => chatUI?.bottom()), { cls: 'button primary' }),
+      `Budget estimate ${money(item.estimate.usd)}${item.estimate.withRepairUsd > item.estimate.usd ? ` to ${money(item.estimate.withRepairUsd)} with one repair pass` : ''} · includes thinking tokens and a target of ${item.estimate.searches} paid web queries`),
+    !item.used && !item.replaced && row(button('Create', () => act('create', { chatId: id, id: item.id }, () => chatUI?.bottom()), { cls: 'button primary' }),
       button('Change', () => {
+        chatUI.targetPlan = item.id;
         chatUI.input.placeholder = 'What would you like to change in this plan?';
         chatUI.input.focus();
       })),
-    item.used && fact('Plan approved'));
+    item.replaced ? fact('Replaced') : item.used ? fact('Plan approved') : null);
 }
 function outlineCard(item, id) {
   const entries = E('div', { class: 'form outline-fields' });
@@ -644,7 +640,7 @@ player.addEventListener('error', async () => {
 
 function toolConfirmation(item, id) {
   const preview = item.preview;
-  const locked = item.confirmed || item.dismissed || item.confirming;
+  const locked = item.confirmed || item.dismissed || item.confirming || item.replaced;
   const canToggle = typeof preview.autoPublish === 'boolean';
   const details = preview.details.filter(([label]) => !canToggle || label !== 'Add to my feed automatically');
   const switchInput = input('confirmation-auto-publish', 'yes', {
@@ -665,9 +661,16 @@ function toolConfirmation(item, id) {
     E('dl', { class: 'confirm-details' }, details.map(([label, value]) => [E('dt', {}, label), E('dd', {}, value)])),
     canToggle && E('label', { class: 'switch-row' }, switchInput, 'Add to my feed automatically'),
     problem,
-    item.confirmed ? fact('Confirmed') : item.dismissed ? fact(item.interrupted ? 'Studio closed while applying this action. Check the result before asking again.' : 'Dismissed') :
+    item.replaced ? fact('Replaced') : item.confirmed ? fact('Confirmed') : item.dismissed ? fact(item.interrupted ? 'Studio closed while applying this action. Check the result before asking again.' : 'Dismissed') :
       row(confirm, button('Dismiss', () => act('tool-dismiss', { chatId: id, id: item.id }), { disabled: locked })));
 }
+
+function elapsed(start) {
+  return formatTime(Math.max(0, Math.floor((Date.now() - (Date.parse(start) || Date.now())) / 1000)));
+}
+setInterval(() => {
+  for (const timer of document.querySelectorAll('[data-job-start]')) timer.textContent = elapsed(timer.dataset.jobStart);
+}, 1000);
 
 function jobCard(job) {
   if (!job) return null;
@@ -691,7 +694,11 @@ function jobCard(job) {
       E('li', { class: index < position ? 'done' : index === position ? 'current' : '', 'aria-current': index === position ? 'step' : undefined },
         E('span', { 'aria-hidden': 'true' }, index < position ? '✓' : index === position ? '●' : '○'), stage))),
     job.stage === 'Voicing' && fact(`${job.voiced} of ${job.total} segments voiced`),
+    job.status === 'running' && E('p', { class: 'muted job-timing' },
+      job.detail ? job.detail + ' · ' : '',
+      E('time', { 'data-job-start': job.stageStartedAt, title: 'Time in this stage' }, elapsed(job.stageStartedAt))),
     job.error && text(job.error, 'form-error'),
+    job.status !== 'running' && job.cost && fact(`Cost so far ${money(job.cost.usd)} · ${job.cost.searches} web queries${job.cost.unknownRate ? ' · some model rates unavailable' : ''}`),
     job.status === 'running'
       ? button('Cancel episode', () => act('cancel-job', { id: job.slug }))
       : button('Retry from ' + job.stage.toLowerCase(), () => act('retry-job', { id: job.slug }), { cls: 'button primary' }));
@@ -723,7 +730,7 @@ function chatMessage(item, id) {
         { cls: 'button primary' }));
   }
   return E('div', { class: 'message ' + item.role }, item.role === 'assistant' && art('fox', 'message-fox'),
-    E('div', { class: 'message-content' }, text(item.text),
+    E('div', { class: 'message-content' }, item.role === 'assistant' ? markdown(item.text) : text(item.text),
       item.sources?.length ? E('ul', { class: 'source-list' }, item.sources.map(({ title, url }) => E('li', {}, external(title, url)))) : null,
       item.files?.length ? E('div', { class: 'chips' },
       item.files.map(({ name }) => E('span', { class: 'chip' }, name))) : null));
@@ -775,7 +782,10 @@ function renderChat(id, first) {
   }
   while (ui.entries.length > chat.messages.length) ui.entries.pop().element.remove();
   const streamed = chat.pending ? chat.draft || 'Thinking…' : '';
-  if (ui.draft.textContent !== streamed) ui.draft.textContent = streamed;
+  if (ui.draftSig !== streamed) {
+    ui.draftSig = streamed;
+    ui.draft.replaceChildren(...childNodes(streamed ? markdown(streamed) : null));
+  }
   if (ui.errorSig !== (chat.error ?? '')) {
     ui.errorSig = chat.error ?? '';
     ui.error.replaceChildren(...(chat.error ? [box(text(chat.error, 'form-error'), button('Retry reply', () => act('chat-retry', { chatId: id })))] : []));
@@ -809,7 +819,7 @@ function renderIdeas() {
         finally { pressed.disabled = false; pressed.textContent = 'Suggest ideas for me'; }
       }, { cls: 'button primary' }),
     ]),
-    suggestedIdeas.length && E('section', { class: 'suggestions' }, heading('Suggested for you'),
+    suggestedIdeas.length > 0 && E('section', { class: 'suggestions' }, heading('Suggested for you'),
       E('div', { class: 'page-grid' }, suggestedIdeas.map((name) => button(name, () => openIdea(`Help me make an episode about ${name}.`), { cls: 'idea-card' })))),
     filters(['All', 'Learn', 'Discover', 'Catch up', 'Make'], ideaFilter, (value) => { ideaFilter = value; pageSignature = ''; render(); }),
     E('div', { class: 'page-grid' }, ideas.filter(([group]) => ideaFilter === 'All' || ideaFilter === group)
@@ -877,30 +887,7 @@ function renderCreations() {
 }
 
 function notesBlock(notes) {
-  const block = E('div', { class: 'notes' });
-  const inline = (line) => {
-    const children = [];
-    let last = 0;
-    for (const match of line.matchAll(/\[([^\]]+)\]\(<?(https?:\/\/[^>\s)]+)>?\)/g)) {
-      children.push(line.slice(last, match.index), external(match[1], match[2]));
-      last = match.index + match[0].length;
-    }
-    children.push(line.slice(last));
-    return children;
-  };
-  let list;
-  for (const line of (notes || 'No notes for this episode.').split('\n')) {
-    if (!line.trim()) { list = undefined; continue; }
-    const item = /^\s*[-*]\s+(.*)$/.exec(line);
-    if (item) {
-      if (!list) { list = E('ul', {}); block.append(list); }
-      list.append(E('li', {}, inline(item[1])));
-    } else {
-      list = undefined;
-      block.append(/^#{1,4}\s/.test(line) ? smallTitle(line.replace(/^#+\s*/, '')) : E('p', {}, inline(line)));
-    }
-  }
-  return block;
+  return E('div', { class: 'notes' }, markdown(notes || 'No notes for this episode.'));
 }
 function followUp(ep) {
   act('chat-new', { title: 'Follow-up · ' + ep.title }, ({ id }) => {
@@ -949,7 +936,7 @@ function routineDialog(routine = {}) {
         autoPublish: fields.has('autoPublish'), daily: fields.has('daily'), kody: fields.has('kody') });
       modal.close(); await sync(); go('routines');
     }, 'Save routine', field('Routine name', input('title', routine.title, { required: true, maxlength: 120 })),
-    state.series.length && field('Series (optional)', select('seriesId', [['', 'Standalone episodes'],
+    state.series.length > 0 && field('Series (optional)', select('seriesId', [['', 'Standalone episodes'],
       ...state.series.map(({ id, title }) => [id, title])], routine.seriesId)),
     field('What should it cover?', textarea('topic', routine.topic, { placeholder: 'Topic or recurring brief. Optional for a series.', maxlength: 1500 })),
     E('fieldset', { class: 'weekday-field' }, E('legend', {}, 'Days'), E('div', { class: 'weekdays' }, dayFields)),

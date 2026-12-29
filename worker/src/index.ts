@@ -1,4 +1,6 @@
-interface Env {
+import { runDailySchedule, type SchedulerEnv } from "./scheduler.ts";
+
+interface Env extends SchedulerEnv {
   POD_BUCKET: R2Bucket;
   PODCAST_TOKEN?: string;
 }
@@ -134,5 +136,22 @@ export default {
     } catch {
       return plain(request, 503, "Service Unavailable");
     }
+  },
+  async scheduled(_controller: ScheduledController, env: Env, ctx: ExecutionContext): Promise<void> {
+    ctx.waitUntil(
+      runDailySchedule(env).then((result) => {
+        // Log only fixed redacted operational fields (never tokens, titles, notes, or links).
+        console.log(JSON.stringify({
+          event: "daily_scheduler",
+          date: result.date,
+          action: result.action,
+          reason: result.reason,
+          ...(result.runId !== undefined ? { runId: result.runId } : {}),
+          ...(result.attempts !== undefined ? { attempts: result.attempts } : {}),
+          ...(result.alertSent ? { alertSent: result.alertSent } : {}),
+          ...(result.kodyStatus ? { kodyStatus: result.kodyStatus } : {}),
+        }));
+      }),
+    );
   },
 };

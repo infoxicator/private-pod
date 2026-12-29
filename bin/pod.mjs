@@ -3,7 +3,7 @@ import { join } from 'node:path';
 import { parseArgs } from 'node:util';
 import { baseUrl, cloudflareToken, feedToken, geminiKey, initToken, kodyToken, locked, origin, readConfig, root, stateDir, writeConfig } from '../cli/config.mjs';
 import { fetchKodyInbox, recordKodyEpisode, todayLondonDate } from '../cli/kody.mjs';
-import { generateDailyScreenplay, normalizeDraft, renderDailyScreenplay } from '../cli/daily.mjs';
+import { generateDailyScreenplay, normalizeDraft, reconcilePublishedDaily, renderDailyScreenplay } from '../cli/daily.mjs';
 import { library, prepareEpisode, requireSlug } from '../cli/episodes.mjs';
 import { durationLabel } from '../cli/feed.mjs';
 import { cachePath, createStorage, persistence, provisionBucket, wrangler } from '../cli/r2.mjs';
@@ -233,10 +233,12 @@ async function main(args) {
     const packageId = config.kody?.packageId;
     if (!packageId) throw new Error('Set kody.packageId in pod.config.json.');
     const date = flags.date ?? todayLondonDate();
+    const slug = `${date}-daily`;
+    const local = Boolean(flags.local);
     const bundle = await fetchKodyInbox({ packageId, token: kToken, date });
 
     const existing = bundle.recentEpisodes.find((ep) => ep.date === date);
-    const draftIsNewer = Boolean(existing && bundle.draft && Date.parse(bundle.draft.updatedAt) > Date.parse(existing.publishedAt));
+    let draftIsNewer = Boolean(existing && bundle.draft && Date.parse(bundle.draft.updatedAt) > Date.parse(existing.publishedAt));
     if (existing && !flags.force && !draftIsNewer) {
       printResult(flags, { skipped: true, reason: 'already_published', date, slug: existing.slug },
         `Already published ${date} (${existing.slug}). Pass --force to re-publish.`);
@@ -259,6 +261,32 @@ async function main(args) {
     const castSpec = castKey ? (config.casts?.[castKey] ?? castKey) : config.cast;
     const hostTeam = castKey === 'us' ? 'us' : 'bots';
     const gKey = await geminiKey(config);
+
+    // Authoritative R2 reconciliation BEFORE rendering TTS: prevents duplicate episodes or wasted TTS
+    // if a prior run published to R2 & feed.xml but failed to record history in Kody (e.g. D1 overload).
+    let db = null;
+    if (!flags['dry-run'] && !flags['no-publish']) {
+      const cfToken = local ? undefined : await cloudflareToken(config);
+      db = library(createStorage(config.bucket, local, cfToken), cachePath(config, local));
+      const { episodes } = await db.load();
+      const reconciled = await reconcilePublishedDaily({
+        date,
+        slug,
+        bundle,
+        kodyExisting: existing,
+        r2Episodes: episodes,
+        force: Boolean(flags.force),
+        local,
+        hostTeam,
+        recordKody: (entry) => recordKodyEpisode({ packageId, token: kToken, ...entry }),
+      });
+      if (reconciled.skip) {
+        printResult(flags, reconciled.result,
+          `Already published ${date} (${slug} in R2). Pass --force to re-publish.`);
+        return;
+      }
+      draftIsNewer = reconciled.draftIsNewer;
+    }
 
     let screenplay;
     if (bundle.draft) {
@@ -294,16 +322,12 @@ async function main(args) {
     const { workDir, cleanup, notesPath, rendered } = await renderDailyScreenplay({
       screenplay, config, castSpec, apiKey: gKey, musicConfig, mockTts: Boolean(flags['mock-tts']),
     });
-    const slug = `${date}-daily`;
     try {
       if (flags['no-publish']) {
         printResult(flags, { date, slug, title: screenplay.title, source: screenplay.source, ...rendered },
           `Rendered "${screenplay.title}" (${durationLabel(rendered.duration)}) — skipped publishing.`);
         return;
       }
-      const local = Boolean(flags.local);
-      const cfToken = local ? undefined : await cloudflareToken(config);
-      const db = library(createStorage(config.bucket, local, cfToken), cachePath(config, local));
       await locked(local ? 'local' : 'remote', async () => {
         const prefix = `${baseUrl(config, local)}/${await feedToken(config, local)}`;
         const episode = await db.publish(config, prefix, await prepareEpisode({

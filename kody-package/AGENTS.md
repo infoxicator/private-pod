@@ -48,7 +48,7 @@ If there is nothing worth covering today, call `submitBriefing({ bot: 'grok-bot'
    - **Sophie** (*powered by Dot*): Lead Anchor (solo cold-open, hook, outro; anchors every chapter).
    - **Claire** (*powered by Muse*): Local Seaford & Personal Radar correspondent (`03-your-day.txt` with Sophie).
    - **Mark** (*powered by Grok*): X/Twitter & Tech/AI News correspondent (`04-headlines.txt` and `05-deep-dive.txt` with Sophie).
-3. Save the draft with `await submitDraft({ authorBot: 'chatgpt-dot', date, title, summary, cast: 'bots', notesMd, links, segments })`, and optionally call `await triggerPublish({ date, cast: 'bots', force: true })` to render & publish immediately via GitHub Actions.
+3. Save the draft with `await submitDraft({ authorBot: 'chatgpt-dot', date, title, summary, cast: 'bots', notesMd, links, segments })`, and optionally call `await triggerPublish({ date, cast: 'bots', draftUpdatedAt: draft.updatedAt })` to render & publish immediately via GitHub Actions. `triggerPublish` touches zero Kody D1 storage, reconciles against live GitHub Actions runs before dispatching (so retrying with `draftUpdatedAt` or `reconcileSince` after a transient Kody error will not duplicate a run), and uses bounded retries with pre-retry reconciliation.
 4. If publishing locally via `pod publish`, call `await recordEpisode({ date, slug, title, mainStory, headlinesCovered, botsCredited, hostTeam, durationSec })`.
 
 ## Edge Cases

@@ -133,7 +133,7 @@ Subscribe in **Apple Podcasts**:
 3. Enable GitHub Actions on your fork (GitHub disables `schedule:` crons on forks by default).
 4. Point your bots at [shows/daily/bot-drop-instructions.md](shows/daily/bot-drop-instructions.md) and your chief editor bot at [shows/daily/chatgpt-dot-editor-prompt.md](shows/daily/chatgpt-dot-editor-prompt.md).
 
-The workflow ([.github/workflows/daily-podcast.yml](.github/workflows/daily-podcast.yml)) caches static `ffmpeg` + `ffprobe` binaries via `actions/cache`, runs automatically at **06:43 UTC** + an idempotent **07:17 UTC** safety-net cron, and supports on-demand `workflow_dispatch`.
+The workflow ([.github/workflows/daily-podcast.yml](.github/workflows/daily-podcast.yml)) caches static `ffmpeg` + `ffprobe` binaries via `actions/cache`, preserves `concurrency` (`infoxicator-daily-podcast`, `cancel-in-progress: false`), supports on-demand `workflow_dispatch`, and keeps GitHub `schedule:` crons (`06:43` + `07:17 UTC`) as a tertiary safety net. Because GitHub's free cron queue can lag by hours, [worker/src/scheduler.ts](worker/src/scheduler.ts) adds a punctual **Cloudflare Worker Cron Trigger** (`20,35,50 6-7 * * *` UTC) on the existing private-pod Worker that checks R2 `episodes.json`, Kody draft readiness, and live GitHub runs before dispatching `daily-podcast.yml` directly. To enable it on Cloudflare, add `GITHUB_DISPATCH_TOKEN` (a fine-grained PAT with `Actions: Read and write` on this repo), plus optional `KODY_API_TOKEN` and `ALERT_WEBHOOK_URL` Worker secrets, and deploy `worker/`.
 
 ### Don't Use Kody? Alternatives
 

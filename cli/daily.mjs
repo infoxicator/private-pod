@@ -273,3 +273,55 @@ export async function renderDailyScreenplay({ screenplay, config, castSpec, apiK
     throw error;
   }
 }
+
+/**
+ * Authoritative R2 + Kody reconciliation before TTS rendering.
+ * Prevents duplicate episodes and wasted TTS if a prior run published to R2
+ * but failed to record history in Kody (for example during a D1 overload).
+ */
+export async function reconcilePublishedDaily({
+  date,
+  slug,
+  bundle,
+  kodyExisting,
+  r2Episodes,
+  force = false,
+  local = false,
+  hostTeam = 'bots',
+  recordKody,
+}) {
+  const r2Existing = (r2Episodes ?? []).find((ep) => ep.slug === slug);
+  if (!r2Existing) {
+    const draftIsNewer = Boolean(
+      kodyExisting && bundle.draft && Date.parse(bundle.draft.updatedAt) > Date.parse(kodyExisting.publishedAt),
+    );
+    return { skip: false, draftIsNewer };
+  }
+
+  const draftNewerThanR2 = Boolean(
+    bundle.draft && Date.parse(bundle.draft.updatedAt) > Date.parse(r2Existing.date),
+  );
+  if (!force && !draftNewerThanR2) {
+    let reconciledKody = false;
+    if (!local && recordKody && (!kodyExisting || Date.parse(r2Existing.date) > Date.parse(kodyExisting.publishedAt))) {
+      const screenplayMeta = bundle.draft ? normalizeDraft(bundle.draft, bundle) : null;
+      await recordKody({
+        date,
+        slug,
+        title: screenplayMeta?.title ?? r2Existing.title,
+        mainStory: screenplayMeta?.mainStory ?? r2Existing.title,
+        headlinesCovered: screenplayMeta?.headlinesCovered ?? [],
+        botsCredited: screenplayMeta?.botsCredited ?? [],
+        hostTeam,
+        durationSec: r2Existing.duration,
+      });
+      reconciledKody = true;
+    }
+    return {
+      skip: true,
+      result: { skipped: true, reason: 'already_published', source: 'r2', reconciledKody, date, slug },
+      draftIsNewer: false,
+    };
+  }
+  return { skip: false, draftIsNewer: draftNewerThanR2 };
+}

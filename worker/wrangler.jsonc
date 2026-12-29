@@ -6,6 +6,18 @@
   "workers_dev": true,
   "preview_urls": false,
   "observability": { "enabled": false },
+  "triggers": {
+    // Runs at 06:20, 06:35, 06:50, 07:20, 07:35, 07:50 UTC on Cloudflare's punctual cron scheduler.
+    "crons": ["20,35,50 6-7 * * *"]
+  },
+  "vars": {
+    "GITHUB_REPO": "infoxicator/private-pod",
+    "GITHUB_WORKFLOW": "daily-podcast.yml",
+    "GITHUB_REF": "main",
+    "KODY_PACKAGE_ID": "47c77a11-154a-4a6b-9cfb-207477c8e7c3",
+    "ALERT_AFTER_UTC": "07:35",
+    "DAILY_CAST": "bots"
+  },
   "r2_buckets": [
     { "binding": "POD_BUCKET", "bucket_name": "infoxicator-private-podcast" }
   ]

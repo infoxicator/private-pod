@@ -2,8 +2,10 @@ name: Infoxicator Daily Show
 
 on:
   schedule:
-    # Off-peak minutes avoid GitHub Actions :00/:15/:30/:45 cron congestion.
-    # Primary morning run (06:43 UTC) + idempotent safety-net retry (07:17 UTC).
+    # Tertiary idempotent safety net only. GitHub Actions cron runs on public repos
+    # are routinely delayed 7–10+ hours under platform load; punctual morning dispatch
+    # is driven by the Cloudflare Worker Cron Trigger (worker/src/scheduler.ts) and
+    # FoxDot's workflow_dispatch trigger.
     - cron: '43 6 * * *'
     - cron: '17 7 * * *'
   workflow_dispatch:
@@ -122,9 +124,26 @@ jobs:
           if [ "$INPUT_DRY_RUN" = "true" ]; then args+=(--dry-run); fi
           # Episode content, source links and provider errors can contain private data.
           # Never send the renderer's stdout or stderr to public Actions logs.
-          # Keep only fixed operational messages and the original exit status.
-          if node "${args[@]}" >/dev/null 2>&1; then
-            echo "Daily podcast command completed successfully."
+          # Extract only fixed allowlisted operational status codes and preserve exit status.
+          OUT_FILE=$(mktemp)
+          trap 'rm -f "$OUT_FILE"' EXIT
+          if node "${args[@]}" >"$OUT_FILE" 2>/dev/null; then
+            node -e '
+              const fs = require("node:fs");
+              const allowed = new Set(["already_published", "no_draft", "no_briefings"]);
+              try {
+                const res = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+                if (res && res.skipped && allowed.has(res.reason)) {
+                  console.log(`Daily podcast skipped (${res.reason}).`);
+                } else if (res && res.dryRun) {
+                  console.log("Daily podcast dry run completed successfully.");
+                } else {
+                  console.log("Daily podcast published successfully.");
+                }
+              } catch {
+                console.log("Daily podcast command completed successfully.");
+              }
+            ' "$OUT_FILE"
           else
             status=$?
             echo "::error::Daily podcast command failed (exit $status)."
